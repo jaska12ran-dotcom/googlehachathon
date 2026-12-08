@@ -1,0 +1,8 @@
+{
+  "name": "MarketMate AI",
+  "description": "AI-powered marketing, sales and business growth platform for homemade product businesses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

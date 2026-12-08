@@ -170,7 +170,7 @@ export default function Festivals() {
         <div className="alert alert--warning mb-3" role="alert">
           <div>
             <strong>AI features are paused</strong>
-            Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code> and restart the server
+            Add <code>GEMINI_API_KEY</code> to your environment and restart the server
             to get tailored AI festival plans. Calendar dates and your own business dates keep
             working without it.
           </div>

@@ -63,8 +63,8 @@ export default function App() {
     <>
       {misconfigured && (
         <div className="config-banner" role="alert">
-          Backend is running but Supabase is not configured. Add SUPABASE_URL and
-          SUPABASE_SERVICE_ROLE_KEY to <code>backend/.env</code>, then restart the server.
+          Backend is running but the datastore is not configured. Check your server environment
+          variables and restart the server.
         </div>
       )}
       <Routes>

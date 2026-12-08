@@ -18,7 +18,7 @@ const CATEGORIES = [
 const LANGUAGES = ['English', 'Hindi', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati'];
 
 export default function Register() {
-  const { register, supabaseConfigured } = useAuth();
+  const { register } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -112,16 +112,6 @@ export default function Register() {
       <h1 className="auth-title">Create your account</h1>
       <p className="auth-sub">Free to start. No card required.</p>
 
-      {!supabaseConfigured && (
-        <div className="alert alert--warning" role="alert">
-          <div>
-            <strong>Supabase is not configured</strong>
-            Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to{' '}
-            <code>frontend/.env</code>, then restart the dev server.
-          </div>
-        </div>
-      )}
-
       {serverError && (
         <div className="alert alert--error" role="alert">{serverError}</div>
       )}
@@ -190,7 +180,7 @@ export default function Register() {
           <button
             type="submit"
             className="btn btn--primary btn--lg btn--block"
-            disabled={busy || !supabaseConfigured}
+            disabled={busy}
           >
             Continue
           </button>

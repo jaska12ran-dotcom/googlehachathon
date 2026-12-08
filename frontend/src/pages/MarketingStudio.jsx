@@ -846,7 +846,7 @@ export default function MarketingStudio() {
         <div className="alert alert--warning mb-3" role="alert">
           <div>
             <strong>AI features are paused</strong>
-            Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code> and restart the server
+            Add <code>GEMINI_API_KEY</code> to your environment and restart the server
             to enable content, poster and share-message generation. The buttons that need AI are
             disabled until then; saving, viewing and deleting content still work.
           </div>
@@ -991,8 +991,7 @@ export default function MarketingStudio() {
 
             {!aiReady && (
               <p className="field__hint">
-                Generation is disabled until <code>GEMINI_API_KEY</code> is added to{' '}
-                <code>backend/.env</code>.
+                Generation is disabled until <code>GEMINI_API_KEY</code> is configured in your environment.
               </p>
             )}
           </section>
@@ -1168,8 +1167,7 @@ export default function MarketingStudio() {
 
               {!aiReady && (
                 <p className="field__hint">
-                  Poster generation is disabled until <code>GEMINI_API_KEY</code> is added to{' '}
-                  <code>backend/.env</code>.
+                  Poster generation is disabled until <code>GEMINI_API_KEY</code> is configured in your environment.
                 </p>
               )}
 
@@ -1331,8 +1329,7 @@ export default function MarketingStudio() {
 
               {!aiReady && (
                 <p className="field__hint">
-                  Message writing is disabled until <code>GEMINI_API_KEY</code> is added to{' '}
-                  <code>backend/.env</code>.
+                  Message writing is disabled until <code>GEMINI_API_KEY</code> is configured in your environment.
                 </p>
               )}
 

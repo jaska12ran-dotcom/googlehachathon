@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext';
 import './auth.css';
 
 export default function Login() {
-  const { login, supabaseConfigured } = useAuth();
+  const { login } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,16 +50,6 @@ export default function Login() {
       <h1 className="auth-title">Welcome back</h1>
       <p className="auth-sub">Sign in to manage your business.</p>
 
-      {!supabaseConfigured && (
-        <div className="alert alert--warning" role="alert">
-          <div>
-            <strong>Supabase is not configured</strong>
-            Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to{' '}
-            <code>frontend/.env</code>, then restart the dev server.
-          </div>
-        </div>
-      )}
-
       {serverError && (
         <div className="alert alert--error" role="alert">
           {serverError}
@@ -100,7 +90,7 @@ export default function Login() {
         <button
           type="submit"
           className="btn btn--primary btn--lg btn--block"
-          disabled={busy || !supabaseConfigured}
+          disabled={busy}
         >
           {busy && <span className="btn__spinner" aria-hidden="true" />}
           {busy ? 'Signing in…' : 'Sign in'}
@@ -115,7 +105,7 @@ export default function Login() {
         <strong>Demo account</strong>
         <code>owner@marketmate.test</code>
         <code>password123</code>
-        <span className="tiny muted">Available after running supabase/seed.sql</span>
+        <span className="tiny muted">Pre-seeded demo account ready to sign in</span>
       </div>
     </div>
   );

@@ -140,7 +140,7 @@ export default function Competitors() {
         <div className="alert alert--warning mb-3" role="alert">
           <div>
             <strong>AI features are paused</strong>
-            Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code> and restart the server
+            Add <code>GEMINI_API_KEY</code> to your environment and restart the server
             to get an AI-written SWOT built from your notes. Without it you will see a
             rule-based analysis of the same notes, clearly labelled below.
           </div>
@@ -309,7 +309,7 @@ export default function Competitors() {
               <div>
                 <strong>Gemini is not configured</strong>
                 {result.note ||
-                  ' Add GEMINI_API_KEY to backend/.env for an AI-written SWOT of your notes. The baseline below is computed from your data either way.'}
+                  ' Configure GEMINI_API_KEY in your environment for an AI-written SWOT of your notes. The baseline below is computed from your data either way.'}
               </div>
             </div>
           )}

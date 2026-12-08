@@ -252,7 +252,7 @@ export default function CampaignPlanner() {
         <div className="alert alert--warning mb-3" role="alert">
           <div>
             <strong>AI features are paused</strong>
-            Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code> and restart the server
+            Add <code>GEMINI_API_KEY</code> to your environment and restart the server
             to enable the AI campaign planner. Your existing campaigns, performance tracking and
             calendars keep working without it.
           </div>
@@ -398,8 +398,7 @@ export default function CampaignPlanner() {
 
         {!aiReady && (
           <p className="field__hint">
-            The AI planner is disabled until <code>GEMINI_API_KEY</code> is added to{' '}
-            <code>backend/.env</code>.
+            The AI planner is disabled until <code>GEMINI_API_KEY</code> is configured in your environment.
           </p>
         )}
 

@@ -43,25 +43,25 @@ export default function Settings() {
       label: 'Backend API',
       ok: backendStatus !== null,
       value: backendStatus ? 'Connected' : 'Not reachable',
-      fix: 'Start the backend with: python run.py (in backend/), and check VITE_API_BASE_URL.',
+      fix: 'Ensure the server is running and check VITE_API_BASE_URL.',
     },
     {
-      label: 'Supabase database',
+      label: 'Application datastore',
       ok: backendStatus?.supabase_configured,
-      value: backendStatus?.supabase_configured ? 'Configured' : 'Not configured',
-      fix: 'Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to backend/.env, then restart.',
+      value: backendStatus?.supabase_configured ? 'Connected' : 'Not configured',
+      fix: 'Configure database environment variables and restart the server.',
     },
     {
       label: 'Google Gemini AI',
       ok: backendStatus?.gemini_configured,
       value: backendStatus?.gemini_configured ? 'Connected' : 'Not configured',
-      fix: 'Add GEMINI_API_KEY to backend/.env and restart. AI features stay disabled until then.',
+      fix: 'Set GEMINI_API_KEY in your environment and restart. AI features stay disabled until then.',
     },
     {
       label: 'Razorpay payments',
       ok: Boolean(backendStatus?.razorpay_configured),
       value: backendStatus?.razorpay_configured ? 'Configured' : 'Not configured (optional)',
-      fix: 'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to backend/.env. Orders work on Cash on Delivery without it.',
+      fix: 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment. Orders work on Cash on Delivery without it.',
     },
   ];
 

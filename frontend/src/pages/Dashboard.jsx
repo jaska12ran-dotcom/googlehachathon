@@ -76,7 +76,7 @@ export default function Dashboard() {
         <div className="alert alert--warning mb-3" role="alert">
           <div>
             <strong>AI features are paused</strong>
-            Add <code>GEMINI_API_KEY</code> to <code>backend/.env</code> and restart the server
+            Add <code>GEMINI_API_KEY</code> to your environment and restart the server
             to enable the marketing assistant, campaign planner and bundle suggestions.
             Everything else works without it.
           </div>
