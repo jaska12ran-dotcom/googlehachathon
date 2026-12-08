@@ -5,8 +5,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApiRouter } from './server/routes';
 
+// Clear legacy Flask/placeholder environment variables if injected by host runtime.
+if (/^https?:\/\/(localhost|127\.0\.0\.1):5000(\/|$)/i.test(process.env.VITE_API_BASE_URL || '')) {
+  process.env.VITE_API_BASE_URL = '/api';
+}
+if ((process.env.VITE_SUPABASE_URL || '').includes('YOUR-PROJECT')) {
+  process.env.VITE_SUPABASE_URL = '';
+}
+if ((process.env.VITE_SUPABASE_ANON_KEY || '').startsWith('your-')) {
+  process.env.VITE_SUPABASE_ANON_KEY = '';
+}
+
+function resolvePort(): number {
+  const idx = process.argv.indexOf('--port');
+  if (idx !== -1 && process.argv[idx + 1]) {
+    const parsed = Number(process.argv[idx + 1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return Number(process.env.PORT || 3000);
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3000);
+const PORT = resolvePort();
 const isProd = process.env.NODE_ENV === 'production';
 
 async function startServer() {

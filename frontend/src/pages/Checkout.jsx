@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useToast } from '../context/ToastContext';
 import EmptyState from '../components/EmptyState';
 import { loadCart, saveCart } from './Storefront';
+import { UpiLogo, RazorpayLogo } from '../components/AppLogos';
 import './checkout.css';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -341,7 +342,12 @@ export default function Checkout() {
             <strong>Total</strong>
             <strong className="mono" style={{ fontSize: '1.3rem' }}>{inr(total)}</strong>
           </div>
-          <p className="tiny muted mt-2 mb-0">
+          <div className="flex-center gap-1 mt-2">
+            <UpiLogo size={22} />
+            <RazorpayLogo size={22} />
+            <span className="tiny muted">UPI, COD &amp; Razorpay supported</span>
+          </div>
+          <p className="tiny muted mt-1 mb-0">
             Your payment card details are never stored. Online payments are handled by the
             payment provider when configured by the store.
           </p>

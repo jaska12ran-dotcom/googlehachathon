@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { MarketMateLogo } from '../components/AppLogos';
 import './auth.css';
 
 export default function Login() {
@@ -40,10 +41,25 @@ export default function Login() {
     }
   };
 
+  const signInDemo = async () => {
+    setServerError('');
+    setForm({ email: 'owner@marketmate.test', password: 'password123' });
+    setBusy(true);
+    try {
+      await login({ email: 'owner@marketmate.test', password: 'password123' });
+      toast.success('Signed in to demo workspace');
+      navigate(location.state?.from || '/app/dashboard', { replace: true });
+    } catch (err) {
+      setServerError(toast.fromError(err, 'Sign in failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="auth-card">
       <Link to="/" className="auth-brand">
-        <span className="auth-brand__logo">M</span>
+        <MarketMateLogo size={32} />
         MarketMate AI
       </Link>
 
@@ -102,10 +118,20 @@ export default function Login() {
       </p>
 
       <div className="auth-demo">
-        <strong>Demo account</strong>
+        <div className="flex-between">
+          <strong>Demo account</strong>
+          <button
+            type="button"
+            className="btn btn--secondary btn--sm"
+            onClick={signInDemo}
+            disabled={busy}
+          >
+            One-click demo sign in
+          </button>
+        </div>
         <code>owner@marketmate.test</code>
         <code>password123</code>
-        <span className="tiny muted">Pre-seeded demo account ready to sign in</span>
+        <span className="tiny muted">Pre-seeded with Sharma&apos;s Homemade Kitchen data</span>
       </div>
     </div>
   );

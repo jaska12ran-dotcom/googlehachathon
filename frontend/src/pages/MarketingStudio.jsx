@@ -6,6 +6,7 @@ import useApi from '../hooks/useApi';
 import api from '../services/api';
 import EmptyState from '../components/EmptyState';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { GeminiLogo, InstagramLogo, FacebookLogo, WhatsAppLogo } from '../components/AppLogos';
 
 const TONES = [
   { value: 'professional', label: 'Professional' },
@@ -860,10 +861,14 @@ export default function MarketingStudio() {
             type="button"
             role="tab"
             aria-selected={tab === t.id}
-            className={`tab${tab === t.id ? ' active' : ''}`}
+            className={`tab flex-center gap-1${tab === t.id ? ' active' : ''}`}
             onClick={() => setTab(t.id)}
           >
-            {t.label}
+            {t.id === 'sell' && <GeminiLogo size={16} />}
+            {t.id === 'poster' && <InstagramLogo size={16} />}
+            {t.id === 'share' && <WhatsAppLogo size={16} />}
+            {t.id === 'saved' && <FacebookLogo size={16} />}
+            <span>{t.label}</span>
           </button>
         ))}
       </div>
@@ -1413,7 +1418,8 @@ export default function MarketingStudio() {
                   </div>
 
                   <button type="button" className="btn btn--primary" onClick={openWhatsApp}>
-                    Open WhatsApp
+                    <WhatsAppLogo size={18} />
+                    <span>Open WhatsApp</span>
                   </button>
                 </>
               )}

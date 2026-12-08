@@ -1,54 +1,281 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Reveal from '../components/Reveal';
+import {
+  MarketMateLogo,
+  WhatsAppLogo,
+  InstagramLogo,
+  FacebookLogo,
+  GeminiLogo,
+  RazorpayLogo,
+  UpiLogo,
+  GoogleMapsLogo,
+  SupabaseLogo,
+  NavIcon,
+} from '../components/AppLogos';
 import './landing.css';
+
+const DEMO_STORE_ID = '11111111-1111-1111-1111-111111111111';
+
+const HERO_PRODUCTS = [
+  {
+    id: 'avakaya',
+    name: 'Avakaya Mango Pickle',
+    sold: '42 jars sold',
+    revenue: '₹12,558',
+    bars: [38, 52, 45, 68, 61, 84, 92],
+    whatsapp:
+      'Fresh batch of Andhra Avakaya Mango Pickle (500g) just packed! Sun-cured, cold-pressed gingelly oil. Order direct on our store link — ₹299.',
+    instagram:
+      'Homemade Andhra Avakaya, bottled fresh in small batches. Zero preservatives, pure heirloom spices. Tap link in bio to order.',
+    bundle: 'Bundle Avakaya + Sambar Powder at ₹449 — customers buy both together.',
+  },
+  {
+    id: 'ladoo',
+    name: 'Boondi Ladoo Box',
+    sold: '31 boxes sold',
+    revenue: '₹12,369',
+    bars: [28, 42, 58, 50, 74, 80, 88],
+    whatsapp:
+      'Festive Boondi Ladoo made in pure cow ghee — 500g gift box ready for dispatch today! Reply YES to reserve yours.',
+    instagram:
+      'Golden, melt-in-the-mouth Boondi Ladoo crafted with cardamom & cashews. Pre-book family gift packs for the weekend.',
+    bundle: 'Pair Boondi Ladoo + Mysore Pak at ₹799 for festive family gifting.',
+  },
+  {
+    id: 'sambar',
+    name: 'Sambar Powder 250g',
+    sold: '27 packs sold',
+    revenue: '₹5,373',
+    bars: [34, 40, 48, 55, 66, 72, 79],
+    whatsapp:
+      'Roasted aroma you can smell across the kitchen — our stone-ground Sambar Powder is restocked. Grab 2 packs for ₹369.',
+    instagram:
+      'Slow-roasted coriander, red chillies & curry leaves ground fresh every Tuesday. Small-batch spice tins now back in stock.',
+    bundle: 'Add Sambar Powder + Gunpowder Podi combo for ₹349 with free local delivery.',
+  },
+];
+
+const CHANNELS = [
+  {
+    id: 'whatsapp',
+    name: 'WhatsApp',
+    Logo: WhatsAppLogo,
+    role: 'Click-to-chat promos & order updates',
+    detail:
+      'Generate ready-to-send broadcast messages, follow-ups, and festival greetings, then launch WhatsApp pre-filled with your storefront link in one click.',
+    route: '/app/marketing',
+  },
+  {
+    id: 'instagram',
+    name: 'Instagram',
+    Logo: InstagramLogo,
+    role: 'Captions, hashtags & 1080×1080 posters',
+    detail:
+      'Turn any homemade product into scroll-stopping square posts and story concepts with your real product photo baked into downloadable PNG posters.',
+    route: '/app/marketing',
+  },
+  {
+    id: 'facebook',
+    name: 'Facebook',
+    Logo: FacebookLogo,
+    role: 'Local community posts & ad creatives',
+    detail:
+      'Draft neighborhood-friendly posts and 1200×630 banner layouts tailored to local buyers, plus structured campaign budgets and weekly schedules.',
+    route: '/app/campaigns',
+  },
+  {
+    id: 'gemini',
+    name: 'Google Gemini',
+    Logo: GeminiLogo,
+    role: 'Safe, multilingual content engine',
+    detail:
+      'Writes copy in 10 Indian languages with built-in claim screening so unverified health or certification claims never slip into your ads.',
+    route: '/app/marketing',
+  },
+  {
+    id: 'razorpay',
+    name: 'Razorpay',
+    Logo: RazorpayLogo,
+    role: 'Instant payment links on orders',
+    detail:
+      'Create trackable online payment links right from your order ledger alongside Cash on Delivery and bank transfer support.',
+    route: '/app/orders',
+  },
+  {
+    id: 'upi',
+    name: 'UPI',
+    Logo: UpiLogo,
+    role: 'Zero-friction Indian checkout',
+    detail:
+      'Customers browsing your public storefront can check out in seconds using UPI, Cash on Delivery, loyalty points, or referral codes.',
+    route: `/store/${DEMO_STORE_ID}`,
+  },
+  {
+    id: 'maps',
+    name: 'Google Maps',
+    Logo: GoogleMapsLogo,
+    role: 'Neighborhood & city discovery',
+    detail:
+      'Tag your city, delivery radius, and regional festival calendar so promotions match local buyer demand across India.',
+    route: '/app/festivals',
+  },
+  {
+    id: 'supabase',
+    name: 'Cloud Store',
+    Logo: SupabaseLogo,
+    role: 'Structured orders, CRM & loyalty',
+    detail:
+      'Every product margin, stock alert, customer segment, review, and loyalty transaction stays organized in one reliable workspace.',
+    route: '/app/dashboard',
+  },
+];
 
 const FEATURES = [
   {
-    icon: '✎',
+    icon: 'marketing',
     title: 'AI Marketing Studio',
     text: 'Turn a product name into descriptions, Instagram captions, WhatsApp messages, hashtags and ad headlines — in your language and tone.',
+    logos: [WhatsAppLogo, InstagramLogo, FacebookLogo, GeminiLogo],
   },
   {
-    icon: '◪',
+    icon: 'campaigns',
     title: 'Smart Campaign Planner',
     text: 'Get a full campaign plan: strategy, offers, posting schedule and budget split, then track real performance against it.',
+    logos: [InstagramLogo, FacebookLogo, WhatsAppLogo],
   },
   {
-    icon: '◈',
+    icon: 'bundles',
     title: 'Combo & Bundle Engine',
     text: 'Family packs, festival boxes and buy-2-get-1 offers priced from your actual costs — with loss protection built in.',
+    logos: [MarketMateLogo],
   },
   {
-    icon: '☺',
+    icon: 'customers',
     title: 'Customer Intelligence',
     text: 'Automatic segmentation into new, repeat, high-value and at-risk customers, with a marketing idea for each group.',
+    logos: [WhatsAppLogo, SupabaseLogo],
   },
   {
-    icon: '✦',
+    icon: 'loyalty',
     title: 'Loyalty & Referrals',
     text: 'Points, tiers and referral codes with duplicate-claim and self-referral protection already handled.',
+    logos: [UpiLogo, RazorpayLogo],
   },
   {
-    icon: '◔',
+    icon: 'analytics',
     title: 'Real Sales Analytics',
-    text: 'Revenue, repeat rate, best sellers and low stock — computed from your actual orders with Pandas, never faked.',
+    text: 'Revenue, repeat rate, best sellers and low stock — computed directly from your actual recorded orders, never faked.',
+    logos: [MarketMateLogo],
   },
 ];
 
 const STEPS = [
   { n: '1', t: 'Register your business', d: 'Name, category, location and language — two minutes, no card.' },
   { n: '2', t: 'Add your products', d: 'Price, cost and stock. Profit margin is calculated for you.' },
-  { n: '3', t: 'Let the AI do the selling', d: 'Generate copy, plan campaigns and price new products.' },
+  { n: '3', t: 'Let AI craft the campaign', d: 'Generate copy, design posters and price bundles from real margins.' },
   { n: '4', t: 'Grow with real data', d: 'See what sells, who comes back, and what to do next.' },
+];
+
+const MODULES = [
+  {
+    name: 'Business profile & storefront',
+    route: '/app/business',
+    desc: 'Publish a clean public storefront link with your brand logo, social links, and catalog ready for customer orders.',
+    logos: [MarketMateLogo, GoogleMapsLogo],
+  },
+  {
+    name: 'Product & stock management',
+    route: '/app/products',
+    desc: 'Track unit production, packaging, and delivery costs alongside live low-stock alerts.',
+    logos: [SupabaseLogo],
+  },
+  {
+    name: 'AI selling assistant',
+    route: '/app/marketing',
+    desc: 'Generate descriptions, USPs, hashtags, and ad headlines in 10 regional languages with claim screening.',
+    logos: [GeminiLogo, InstagramLogo, WhatsAppLogo],
+  },
+  {
+    name: 'Poster & ad studio',
+    route: '/app/marketing',
+    desc: 'Drop your own product photo into Instagram Square, Story, Facebook, or WhatsApp Status PNG templates.',
+    logos: [InstagramLogo, FacebookLogo, WhatsAppLogo],
+  },
+  {
+    name: 'Campaign planner',
+    route: '/app/campaigns',
+    desc: 'Build 14-day or custom campaign schedules with channel budget splits and live ROI logging.',
+    logos: [FacebookLogo, InstagramLogo, GeminiLogo],
+  },
+  {
+    name: 'Combo & bundle engine',
+    route: '/app/bundles',
+    desc: 'Create profitable gift boxes and multi-item combos with automatic margin protection.',
+    logos: [MarketMateLogo],
+  },
+  {
+    name: 'Customer segmentation',
+    route: '/app/customers',
+    desc: 'Group buyers into Champions, Repeat, New, and At-Risk tiers based on real order frequency.',
+    logos: [WhatsAppLogo, SupabaseLogo],
+  },
+  {
+    name: 'Loyalty & referrals',
+    route: '/app/loyalty',
+    desc: 'Configure points per rupee, Bronze-to-Platinum tiers, and verified referral code rewards.',
+    logos: [UpiLogo, RazorpayLogo],
+  },
+  {
+    name: 'Order management',
+    route: '/app/orders',
+    desc: 'Manage storefront and manual orders, transition fulfillment stages, and issue payment links.',
+    logos: [RazorpayLogo, UpiLogo],
+  },
+  {
+    name: 'WhatsApp & social sharing',
+    route: '/app/marketing',
+    desc: 'Generate tailored messages and open pre-filled WhatsApp click-to-chat links for customers.',
+    logos: [WhatsAppLogo],
+  },
+  {
+    name: 'Review analyzer',
+    route: '/app/reviews',
+    desc: 'Moderate verified buyer reviews and extract recurring praise and improvement themes.',
+    logos: [GeminiLogo],
+  },
+  {
+    name: 'Sales & demand analytics',
+    route: '/app/analytics',
+    desc: 'Inspect 90-day revenue trends, best sellers, repeat purchase rates, and category shares.',
+    logos: [MarketMateLogo],
+  },
+  {
+    name: 'Pricing assistant',
+    route: '/app/pricing',
+    desc: 'Model packaging, delivery, and platform fees to protect your target margin before discounting.',
+    logos: [RazorpayLogo],
+  },
+  {
+    name: 'Festival marketing calendar',
+    route: '/app/festivals',
+    desc: 'Plan ahead for Indian festivals with tailored gift box angles and custom local sale dates.',
+    logos: [GoogleMapsLogo, GeminiLogo],
+  },
+  {
+    name: 'Competitor intelligence',
+    route: '/app/competitors',
+    desc: 'Compare your own product prices against local competitors you log with SWOT takeaways.',
+    logos: [GeminiLogo],
+  },
 ];
 
 const STATS = [
   { v: '15', l: 'growth modules' },
-  { v: '20', l: 'database tables' },
-  { v: '100%', l: 'real data, no fake dashboards' },
-  { v: '1', l: 'simple dashboard' },
+  { v: '8+', l: 'real channel integrations' },
+  { v: '100%', l: 'real order analytics' },
+  { v: '1', l: 'unified workspace' },
 ];
 
 export default function LandingPage() {
@@ -56,8 +283,15 @@ export default function LandingPage() {
   const navigate = useNavigate();
   const heroRef = useRef(null);
 
-  // Subtle pointer parallax on the hero mock-up. Skipped entirely when the
-  // visitor has asked for reduced motion.
+  const [selectedProdIdx, setSelectedProdIdx] = useState(0);
+  const [heroChannel, setHeroChannel] = useState('analytics');
+  const [activeChannelId, setActiveChannelId] = useState(CHANNELS[0].id);
+  const [activeModuleIdx, setActiveModuleIdx] = useState(0);
+
+  const selectedProd = HERO_PRODUCTS[selectedProdIdx];
+  const activeChannel = CHANNELS.find((c) => c.id === activeChannelId) || CHANNELS[0];
+  const activeModule = MODULES[activeModuleIdx] || MODULES[0];
+
   const handleHeroMove = (e) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const el = heroRef.current;
@@ -80,17 +314,20 @@ export default function LandingPage() {
     <div className="landing">
       <header className="landing__nav">
         <Link to="/" className="landing__brand">
-          <span className="landing__logo">M</span>
-          MarketMate AI
+          <MarketMateLogo size={34} />
+          <span>MarketMate AI</span>
         </Link>
-        <nav className="landing__links">
+        <nav className="landing__links" aria-label="Primary navigation">
+          <a href="#channels">Integrations</a>
           <a href="#features">Features</a>
           <a href="#how">How it works</a>
           <a href="#modules">Modules</a>
         </nav>
         <div className="landing__actions">
           <Link to="/login" className="btn btn--ghost">Sign in</Link>
-          <Link to="/register" className="btn btn--primary">Start free</Link>
+          <Link to={isAuthenticated ? '/app/dashboard' : '/register'} className="btn btn--primary">
+            {isAuthenticated ? 'Dashboard' : 'Start free'}
+          </Link>
         </div>
       </header>
 
@@ -113,56 +350,149 @@ export default function LandingPage() {
               crafts and every homemade product in between.
             </p>
             <div className="hero__cta">
-              <Link to="/register" className="btn btn--primary btn--lg">
-                Create your free account
+              <Link to={isAuthenticated ? '/app/dashboard' : '/register'} className="btn btn--primary btn--lg">
+                {isAuthenticated ? 'Open your dashboard' : 'Create your free account'}
               </Link>
-              <a href="#how" className="btn btn--secondary btn--lg">
-                See how it works
-              </a>
+              <Link to={`/store/${DEMO_STORE_ID}`} className="btn btn--secondary btn--lg">
+                Explore live storefront
+              </Link>
             </div>
-            <ul className="hero__points">
-              <li>✓ AI content in your business language</li>
-              <li>✓ Real analytics from your own orders</li>
-              <li>✓ No card required to start</li>
-            </ul>
+            <div className="hero__logos-row" aria-label="Supported channels and integrations">
+              <span className="tiny muted">Connects with</span>
+              <div className="hero__logos-cluster">
+                <button type="button" className="logo-pill-btn" onClick={() => setHeroChannel('whatsapp')} title="Preview WhatsApp promo">
+                  <WhatsAppLogo size={20} />
+                  <span>WhatsApp</span>
+                </button>
+                <button type="button" className="logo-pill-btn" onClick={() => setHeroChannel('instagram')} title="Preview Instagram post">
+                  <InstagramLogo size={20} />
+                  <span>Instagram</span>
+                </button>
+                <button type="button" className="logo-pill-btn" onClick={() => navigate('/login')} title="Sign in for Gemini AI">
+                  <GeminiLogo size={20} />
+                  <span>Gemini AI</span>
+                </button>
+                <button type="button" className="logo-pill-btn" onClick={() => navigate(`/store/${DEMO_STORE_ID}`)} title="Preview UPI & Razorpay checkout">
+                  <RazorpayLogo size={20} />
+                  <span>Razorpay</span>
+                </button>
+                <button type="button" className="logo-pill-btn" onClick={() => navigate(`/store/${DEMO_STORE_ID}`)} title="Preview UPI storefront checkout">
+                  <UpiLogo size={20} />
+                  <span>UPI</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-          <div className="hero__visual" aria-hidden="true">
+          <div className="hero__visual">
             <div className="mock mock--main">
               <div className="mock__bar">
-                <span /><span /><span />
+                <div className="mock__dots">
+                  <span /><span /><span />
+                </div>
+                <div className="mock__tabs" role="tablist" aria-label="Interactive workbench preview">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroChannel === 'analytics'}
+                    className={`mock__tab${heroChannel === 'analytics' ? ' is-active' : ''}`}
+                    onClick={() => setHeroChannel('analytics')}
+                  >
+                    Sales
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroChannel === 'whatsapp'}
+                    className={`mock__tab${heroChannel === 'whatsapp' ? ' is-active' : ''}`}
+                    onClick={() => setHeroChannel('whatsapp')}
+                  >
+                    <WhatsAppLogo size={14} /> WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={heroChannel === 'instagram'}
+                    className={`mock__tab${heroChannel === 'instagram' ? ' is-active' : ''}`}
+                    onClick={() => setHeroChannel('instagram')}
+                  >
+                    <InstagramLogo size={14} /> Instagram
+                  </button>
+                </div>
               </div>
+
               <div className="mock__body">
-                <div className="mock__stat">
-                  <small>Revenue</small>
-                  <strong>₹1,24,500</strong>
-                  <span className="mock__up">▲ 18%</span>
+                <div className="mock__stat-row">
+                  <div className="mock__stat">
+                    <small>{selectedProd.name}</small>
+                    <strong>{selectedProd.revenue}</strong>
+                    <span className="mock__up">▲ 18%</span>
+                  </div>
+                  <Link to="/login" className="btn btn--secondary btn--sm">
+                    Demo login ↗
+                  </Link>
                 </div>
-                <div className="mock__chart">
-                  {[38, 52, 45, 68, 61, 84, 76].map((h, i) => (
-                    <span key={i} style={{ height: `${h}%` }} />
+
+                {heroChannel === 'analytics' && (
+                  <div className="mock__chart" aria-label="7-day order velocity">
+                    {selectedProd.bars.map((h, i) => (
+                      <span key={i} style={{ height: `${h}%` }} />
+                    ))}
+                  </div>
+                )}
+
+                {heroChannel === 'whatsapp' && (
+                  <div className="mock__preview-card mock__preview-card--wa">
+                    <div className="flex-center gap-1 mb-1">
+                      <WhatsAppLogo size={18} />
+                      <strong className="small">WhatsApp Broadcast Draft</strong>
+                    </div>
+                    <p className="small mb-0">{selectedProd.whatsapp}</p>
+                  </div>
+                )}
+
+                {heroChannel === 'instagram' && (
+                  <div className="mock__preview-card mock__preview-card--ig">
+                    <div className="flex-center gap-1 mb-1">
+                      <InstagramLogo size={18} />
+                      <strong className="small">Instagram Caption Draft</strong>
+                    </div>
+                    <p className="small mb-0">{selectedProd.instagram}</p>
+                  </div>
+                )}
+
+                <div className="mock__rows" role="list" aria-label="Select a product to preview">
+                  {HERO_PRODUCTS.map((p, idx) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`mock__row${idx === selectedProdIdx ? ' is-selected' : ''}`}
+                      onClick={() => setSelectedProdIdx(idx)}
+                    >
+                      <span className={`mock__pill${idx === 1 ? ' mock__pill--b' : idx === 2 ? ' mock__pill--c' : ''}`} />
+                      <span>{p.name}</span>
+                      <b>{p.sold}</b>
+                    </button>
                   ))}
-                </div>
-                <div className="mock__rows">
-                  <div className="mock__row"><span className="mock__pill" /> Avakaya Pickle <b>42 sold</b></div>
-                  <div className="mock__row"><span className="mock__pill mock__pill--b" /> Boondi Ladoo <b>31 sold</b></div>
-                  <div className="mock__row"><span className="mock__pill mock__pill--c" /> Sambar Powder <b>27 sold</b></div>
                 </div>
               </div>
             </div>
 
             <div className="mock mock--float mock--ai mm-float">
-              <strong>✦ AI suggestion</strong>
-              <p>Bundle Avakaya + Sambar Powder at ₹449 — customers buy both together.</p>
+              <div className="flex-center gap-1 mb-1">
+                <GeminiLogo size={18} />
+                <strong>AI suggestion</strong>
+              </div>
+              <p>{selectedProd.bundle}</p>
             </div>
 
-            <div className="mock mock--float mock--order mm-float-alt">
-              <span className="mock__check">✓</span>
+            <Link to={`/store/${DEMO_STORE_ID}`} className="mock mock--float mock--order mm-float-alt">
+              <RazorpayLogo size={26} />
               <div>
-                <strong>New order</strong>
-                <small>₹1,047 · Delivered</small>
+                <strong>Live storefront</strong>
+                <small>UPI &amp; COD checkout →</small>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </section>
@@ -178,6 +508,65 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <section className="section" id="channels">
+        <Reveal className="section__head">
+          <span className="section__eyebrow">Connected ecosystem</span>
+          <h2>Click any app to see how it powers your store</h2>
+          <p>
+            From WhatsApp promos and Instagram posters to Razorpay and UPI checkout,
+            every integration works inside a single workflow.
+          </p>
+        </Reveal>
+
+        <div className="ecosystem-layout">
+          <div className="ecosystem-grid" role="tablist" aria-label="Ecosystem integrations">
+            {CHANNELS.map((ch) => {
+              const Logo = ch.Logo;
+              const isSelected = ch.id === activeChannel.id;
+              return (
+                <button
+                  key={ch.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  className={`ecosystem-tile${isSelected ? ' is-active' : ''}`}
+                  onClick={() => setActiveChannelId(ch.id)}
+                >
+                  <Logo size={32} />
+                  <div className="ecosystem-tile__text">
+                    <strong>{ch.name}</strong>
+                    <span>{ch.role}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="ecosystem-detail card">
+            <div className="flex-center gap-2 mb-2">
+              <activeChannel.Logo size={42} />
+              <div>
+                <h3 className="mb-0">{activeChannel.name}</h3>
+                <div className="small muted">{activeChannel.role}</div>
+              </div>
+            </div>
+            <p className="muted">{activeChannel.detail}</p>
+            <div className="flex-center gap-1 mt-2">
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                onClick={() => navigate(isAuthenticated ? activeChannel.route : '/login')}
+              >
+                {isAuthenticated ? `Open ${activeChannel.name} workflow` : 'Try in demo workspace'}
+              </button>
+              <Link to={`/store/${DEMO_STORE_ID}`} className="btn btn--secondary btn--sm">
+                View live storefront
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="section" id="features">
         <Reveal className="section__head">
           <span className="section__eyebrow">Everything in one place</span>
@@ -190,7 +579,16 @@ export default function LandingPage() {
         <div className="feature-grid mm-stagger">
           {FEATURES.map((f) => (
             <article key={f.title} className="feature">
-              <span className="feature__icon">{f.icon}</span>
+              <div className="feature__top">
+                <span className="feature__icon">
+                  <NavIcon name={f.icon} size={22} />
+                </span>
+                <div className="feature__logos" aria-hidden="true">
+                  {f.logos.map((LogoComp, i) => (
+                    <LogoComp key={i} size={22} />
+                  ))}
+                </div>
+              </div>
               <h3>{f.title}</h3>
               <p>{f.text}</p>
             </article>
@@ -218,18 +616,45 @@ export default function LandingPage() {
         <Reveal className="section__head">
           <span className="section__eyebrow">The full platform</span>
           <h2>Fifteen modules that work together</h2>
+          <p>Select any module below to inspect what it automates and jump straight in.</p>
         </Reveal>
-        <Reveal className="module-cloud" delay={80}>
-          {[
-            'Business registration & profile', 'Product management', 'AI selling assistant',
-            'Poster & ad studio', 'Campaign planner', 'Combo generator', 'Customer segmentation',
-            'Loyalty & referrals', 'Order management', 'WhatsApp & social sharing',
-            'Review analyzer', 'Sales & demand analytics', 'Pricing assistant',
-            'Festival marketing calendar', 'Competitor intelligence',
-          ].map((m) => (
-            <span key={m} className="module-chip">{m}</span>
+        <div className="module-cloud" role="tablist" aria-label="Platform modules">
+          {MODULES.map((m, idx) => (
+            <button
+              key={m.name}
+              type="button"
+              role="tab"
+              aria-selected={idx === activeModuleIdx}
+              className={`module-chip${idx === activeModuleIdx ? ' is-active' : ''}`}
+              onClick={() => setActiveModuleIdx(idx)}
+            >
+              {m.name}
+            </button>
           ))}
-        </Reveal>
+        </div>
+
+        <div className="module-spotlight card mt-2">
+          <div className="flex-between gap-2">
+            <div className="flex-center gap-2">
+              <div className="module-spotlight__logos">
+                {activeModule.logos.map((LogoComp, i) => (
+                  <LogoComp key={i} size={28} />
+                ))}
+              </div>
+              <div>
+                <h3 className="mb-0">{activeModule.name}</h3>
+                <p className="muted small mb-0">{activeModule.desc}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => navigate(isAuthenticated ? activeModule.route : '/login')}
+            >
+              {isAuthenticated ? 'Open module →' : 'Sign in to try →'}
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className="cta-band">
@@ -253,7 +678,8 @@ export default function LandingPage() {
         <div className="landing__footer-inner">
           <div>
             <div className="landing__brand" style={{ marginBottom: '0.6rem' }}>
-              <span className="landing__logo">M</span> MarketMate AI
+              <MarketMateLogo size={30} />
+              <span>MarketMate AI</span>
             </div>
             <p className="muted small" style={{ maxWidth: 340 }}>
               AI-powered marketing, sales and business growth for homemade product
@@ -263,6 +689,7 @@ export default function LandingPage() {
           <div className="landing__footer-cols">
             <div>
               <strong>Product</strong>
+              <a href="#channels">Integrations</a>
               <a href="#features">Features</a>
               <a href="#modules">Modules</a>
               <a href="#how">How it works</a>
@@ -271,6 +698,7 @@ export default function LandingPage() {
               <strong>Get started</strong>
               <Link to="/register">Create account</Link>
               <Link to="/login">Sign in</Link>
+              <Link to={`/store/${DEMO_STORE_ID}`}>Live storefront</Link>
             </div>
           </div>
         </div>

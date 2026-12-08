@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import EmptyState from '../components/EmptyState';
+import { InstagramLogo, FacebookLogo, WhatsAppLogo } from '../components/AppLogos';
 
 const CATEGORIES = [
   'Homemade Food & Snacks',
@@ -319,15 +320,21 @@ export default function BusinessProfile() {
               <h2 className="card__title">Social links</h2>
             </div>
             <div className="field">
-              <label className="field__label" htmlFor="sig">Instagram</label>
+              <label className="field__label flex-center gap-1" htmlFor="sig">
+                <InstagramLogo size={16} /> Instagram
+              </label>
               <input id="sig" className="input" value={form.social_instagram || ''} onChange={set('social_instagram')} placeholder="https://instagram.com/yourbrand" />
             </div>
             <div className="field">
-              <label className="field__label" htmlFor="sfb">Facebook</label>
+              <label className="field__label flex-center gap-1" htmlFor="sfb">
+                <FacebookLogo size={16} /> Facebook
+              </label>
               <input id="sfb" className="input" value={form.social_facebook || ''} onChange={set('social_facebook')} placeholder="https://facebook.com/yourbrand" />
             </div>
             <div className="field mb-0">
-              <label className="field__label" htmlFor="swa">WhatsApp</label>
+              <label className="field__label flex-center gap-1" htmlFor="swa">
+                <WhatsAppLogo size={16} /> WhatsApp
+              </label>
               <input id="swa" className="input" value={form.social_whatsapp || ''} onChange={set('social_whatsapp')} placeholder="https://wa.me/919876543210" />
               <div className="field__hint">Used to build click-to-chat share links.</div>
             </div>

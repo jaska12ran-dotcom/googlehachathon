@@ -1,7 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const isPlaceholderUrl = !rawUrl || rawUrl.includes('YOUR-PROJECT');
+const isPlaceholderKey = !rawAnonKey || rawAnonKey.startsWith('your-');
+const url = isPlaceholderUrl ? '' : rawUrl;
+const anonKey = isPlaceholderKey ? '' : rawAnonKey;
 
 /**
  * Public Supabase client.

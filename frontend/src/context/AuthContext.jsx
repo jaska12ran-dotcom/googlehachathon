@@ -111,9 +111,28 @@ export function AuthProvider({ children }) {
     if (accessToken) refreshMe();
   }, [accessToken, refreshMe]);
 
-  // Check backend + Gemini configuration once
+  // Check backend + Gemini configuration once (with brief retry for server warmup)
   useEffect(() => {
-    api.health().then(setBackendStatus).catch(() => setBackendStatus(null));
+    let alive = true;
+    const checkHealth = async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          const status = await api.health();
+          if (alive) setBackendStatus(status);
+          return;
+        } catch {
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 1000));
+          } else if (alive) {
+            setBackendStatus(null);
+          }
+        }
+      }
+    };
+    checkHealth();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const signOut = useCallback(async () => {

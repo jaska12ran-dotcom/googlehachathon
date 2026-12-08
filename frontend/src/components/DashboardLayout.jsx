@@ -2,47 +2,48 @@ import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { MarketMateLogo, GeminiLogo, NavIcon } from './AppLogos';
 
 const NAV = [
   {
     section: 'Overview',
     items: [
-      { to: '/app/dashboard', icon: '◧', label: 'Dashboard' },
-      { to: '/app/analytics', icon: '◔', label: 'Sales & Analytics' },
+      { to: '/app/dashboard', icon: 'dashboard', label: 'Dashboard' },
+      { to: '/app/analytics', icon: 'analytics', label: 'Sales & Analytics' },
     ],
   },
   {
     section: 'Sell',
     items: [
-      { to: '/app/products', icon: '▦', label: 'Products' },
-      { to: '/app/orders', icon: '☰', label: 'Orders' },
-      { to: '/app/bundles', icon: '◈', label: 'Combos & Bundles' },
-      { to: '/app/storefront-link', icon: '⚑', label: 'Storefront', external: true },
+      { to: '/app/products', icon: 'products', label: 'Products' },
+      { to: '/app/orders', icon: 'orders', label: 'Orders' },
+      { to: '/app/bundles', icon: 'bundles', label: 'Combos & Bundles' },
+      { to: '/app/storefront-link', icon: 'storefront', label: 'Storefront', external: true },
     ],
   },
   {
     section: 'Marketing',
     items: [
-      { to: '/app/marketing', icon: '✎', label: 'AI Marketing Studio' },
-      { to: '/app/campaigns', icon: '◔', label: 'Campaign Planner' },
-      { to: '/app/festivals', icon: '❋', label: 'Festival Calendar' },
-      { to: '/app/competitors', icon: '◍', label: 'Competitor Intel' },
+      { to: '/app/marketing', icon: 'marketing', label: 'AI Marketing Studio' },
+      { to: '/app/campaigns', icon: 'campaigns', label: 'Campaign Planner' },
+      { to: '/app/festivals', icon: 'festivals', label: 'Festival Calendar' },
+      { to: '/app/competitors', icon: 'competitors', label: 'Competitor Intel' },
     ],
   },
   {
     section: 'Customers',
     items: [
-      { to: '/app/customers', icon: '☺', label: 'Customers' },
-      { to: '/app/reviews', icon: '★', label: 'Review Analyzer' },
-      { to: '/app/loyalty', icon: '✦', label: 'Loyalty & Referrals' },
+      { to: '/app/customers', icon: 'customers', label: 'Customers' },
+      { to: '/app/reviews', icon: 'reviews', label: 'Review Analyzer' },
+      { to: '/app/loyalty', icon: 'loyalty', label: 'Loyalty & Referrals' },
     ],
   },
   {
     section: 'Business',
     items: [
-      { to: '/app/pricing', icon: '₹', label: 'Pricing Assistant' },
-      { to: '/app/business', icon: '⌂', label: 'Business Profile' },
-      { to: '/app/settings', icon: '⚙', label: 'Settings' },
+      { to: '/app/pricing', icon: 'pricing', label: 'Pricing Assistant' },
+      { to: '/app/business', icon: 'business', label: 'Business Profile' },
+      { to: '/app/settings', icon: 'settings', label: 'Settings' },
     ],
   },
 ];
@@ -74,7 +75,6 @@ export default function DashboardLayout() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Close mobile drawer on navigation
   useEffect(() => {
     setOpen(false);
     setMenuOpen(false);
@@ -93,12 +93,12 @@ export default function DashboardLayout() {
     navigate('/');
   };
 
-  const storeUrl = activeBusiness ? `${window.location.origin}/store/${activeBusiness.id}` : null;
+  const storePath = activeBusiness ? `/store/${activeBusiness.id}` : null;
 
   const handleNav = (item) => {
     if (item.external) {
-      if (storeUrl) {
-        window.open(storeUrl, '_blank', 'noopener');
+      if (storePath) {
+        navigate(storePath);
       } else {
         toast.info('Create a business profile first to open your storefront.');
         navigate('/app/business');
@@ -123,7 +123,7 @@ export default function DashboardLayout() {
 
       <aside className={`sidebar${open ? ' open' : ''}`}>
         <div className="sidebar__brand">
-          <span className="sidebar__logo">M</span>
+          <MarketMateLogo size={34} />
           <span>MarketMate AI</span>
         </div>
 
@@ -140,8 +140,11 @@ export default function DashboardLayout() {
                     style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}
                     onClick={() => handleNav(item)}
                   >
-                    <span className="nav-link__icon" aria-hidden="true">{item.icon}</span>
-                    {item.label} <span aria-hidden="true" style={{ marginLeft: 'auto', fontSize: '0.7rem', opacity: 0.6 }}>↗</span>
+                    <span className="nav-link__icon" aria-hidden="true">
+                      <NavIcon name={item.icon} size={18} />
+                    </span>
+                    {item.label}
+                    <span aria-hidden="true" style={{ marginLeft: 'auto', fontSize: '0.72rem', opacity: 0.65 }}>↗</span>
                   </button>
                 ) : (
                   <NavLink
@@ -149,7 +152,9 @@ export default function DashboardLayout() {
                     to={item.to}
                     className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                   >
-                    <span className="nav-link__icon" aria-hidden="true">{item.icon}</span>
+                    <span className="nav-link__icon" aria-hidden="true">
+                      <NavIcon name={item.icon} size={18} />
+                    </span>
                     {item.label}
                   </NavLink>
                 )
@@ -159,26 +164,26 @@ export default function DashboardLayout() {
         </nav>
 
         <div className="sidebar__footer">
-          {aiReady ? (
-            <span className="flex-center gap-1">
-              <span
-                className="mm-pulse"
-                aria-hidden="true"
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: 'var(--green-400)',
-                  color: 'var(--green-400)',
-                  display: 'inline-block',
-                  flexShrink: 0,
-                }}
-              />
-              Gemini AI connected
+          <button
+            type="button"
+            className="flex-center gap-1"
+            onClick={() => navigate('/app/settings')}
+            style={{
+              width: '100%',
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: 'inherit',
+              font: 'inherit',
+              cursor: 'pointer',
+              textAlign: 'left',
+            }}
+          >
+            <GeminiLogo size={18} />
+            <span>
+              {aiReady ? 'Gemini AI ready' : 'Configure GEMINI_API_KEY'}
             </span>
-          ) : (
-            <>AI needs a <strong>GEMINI_API_KEY</strong></>
-          )}
+          </button>
         </div>
       </aside>
 
@@ -198,6 +203,17 @@ export default function DashboardLayout() {
           <h1 className="topbar__title">{TITLES[location.pathname] || 'MarketMate AI'}</h1>
 
           <div className="topbar__spacer" />
+
+          {storePath && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => navigate(storePath)}
+            >
+              <NavIcon name="storefront" size={15} />
+              <span>View Storefront</span>
+            </button>
+          )}
 
           {businesses.length > 1 && (
             <select
@@ -257,7 +273,7 @@ export default function DashboardLayout() {
                     navigate('/app/settings');
                   }}
                 >
-                  <span className="nav-link__icon">⚙</span> Settings
+                  <span className="nav-link__icon"><NavIcon name="settings" size={16} /></span> Settings
                 </button>
                 <button
                   type="button"
@@ -265,7 +281,7 @@ export default function DashboardLayout() {
                   style={{ width: '100%', color: 'var(--danger)', border: 'none', background: 'none', cursor: 'pointer', font: 'inherit', textAlign: 'left' }}
                   onClick={handleSignOut}
                 >
-                  <span className="nav-link__icon">⏻</span> Sign out
+                  <span className="nav-link__icon"><NavIcon name="signout" size={16} /></span> Sign out
                 </button>
               </div>
             )}

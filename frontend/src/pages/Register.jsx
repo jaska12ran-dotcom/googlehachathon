@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { MarketMateLogo } from '../components/AppLogos';
 import './auth.css';
 
 const CATEGORIES = [
@@ -100,7 +101,7 @@ export default function Register() {
   return (
     <div className="auth-card auth-card--wide">
       <Link to="/" className="auth-brand">
-        <span className="auth-brand__logo">M</span>
+        <MarketMateLogo size={32} />
         MarketMate AI
       </Link>
 

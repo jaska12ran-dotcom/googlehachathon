@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { StatusBadge } from './Dashboard';
+import { MarketMateLogo, SupabaseLogo, GeminiLogo, RazorpayLogo } from '../components/AppLogos';
 
 export default function Settings() {
   const { user, profile, businesses, activeBusiness, backendStatus, signOut, refreshMe } = useAuth();
@@ -41,24 +42,28 @@ export default function Settings() {
   const cfg = [
     {
       label: 'Backend API',
+      Logo: MarketMateLogo,
       ok: backendStatus !== null,
       value: backendStatus ? 'Connected' : 'Not reachable',
       fix: 'Ensure the server is running and check VITE_API_BASE_URL.',
     },
     {
       label: 'Application datastore',
+      Logo: SupabaseLogo,
       ok: backendStatus?.supabase_configured,
       value: backendStatus?.supabase_configured ? 'Connected' : 'Not configured',
       fix: 'Configure database environment variables and restart the server.',
     },
     {
       label: 'Google Gemini AI',
+      Logo: GeminiLogo,
       ok: backendStatus?.gemini_configured,
       value: backendStatus?.gemini_configured ? 'Connected' : 'Not configured',
       fix: 'Set GEMINI_API_KEY in your environment and restart. AI features stay disabled until then.',
     },
     {
       label: 'Razorpay payments',
+      Logo: RazorpayLogo,
       ok: Boolean(backendStatus?.razorpay_configured),
       value: backendStatus?.razorpay_configured ? 'Configured' : 'Not configured (optional)',
       fix: 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment. Orders work on Cash on Delivery without it.',
@@ -84,27 +89,33 @@ export default function Settings() {
           </div>
 
           <div className="grid" style={{ gap: '0.75rem' }}>
-            {cfg.map((c) => (
-              <div
-                key={c.label}
-                className="flex-between"
-                style={{
-                  padding: '0.85rem 1rem',
-                  borderRadius: 'var(--r-sm)',
-                  background: c.ok ? 'var(--success-bg)' : 'var(--warning-bg)',
-                  border: `1px solid ${c.ok ? 'var(--green-200)' : '#f0dfae'}`,
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <strong className="small">{c.label}</strong>
-                  <div className="tiny" style={{ color: 'var(--ink-500)' }}>{c.value}</div>
-                  {!c.ok && <div className="tiny mt-1" style={{ color: '#7c5a12' }}>{c.fix}</div>}
+            {cfg.map((c) => {
+              const Icon = c.Logo;
+              return (
+                <div
+                  key={c.label}
+                  className="flex-between"
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: 'var(--r-sm)',
+                    background: c.ok ? 'var(--success-bg)' : 'var(--warning-bg)',
+                    border: `1px solid ${c.ok ? 'var(--green-200)' : '#f0dfae'}`,
+                  }}
+                >
+                  <div className="flex-center gap-2" style={{ minWidth: 0 }}>
+                    <Icon size={28} />
+                    <div style={{ minWidth: 0 }}>
+                      <strong className="small">{c.label}</strong>
+                      <div className="tiny" style={{ color: 'var(--ink-500)' }}>{c.value}</div>
+                      {!c.ok && <div className="tiny mt-1" style={{ color: '#7c5a12' }}>{c.fix}</div>}
+                    </div>
+                  </div>
+                  <span className={`badge ${c.ok ? 'badge--green' : 'badge--amber'}`}>
+                    {c.ok ? '● Ready' : '○ Setup'}
+                  </span>
                 </div>
-                <span className={`badge ${c.ok ? 'badge--green' : 'badge--amber'}`}>
-                  {c.ok ? '● Ready' : '○ Setup'}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {!backendStatus && (

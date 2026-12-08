@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
+import { MarketMateLogo, WhatsAppLogo, InstagramLogo, FacebookLogo } from '../components/AppLogos';
 import './storefront.css';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -130,7 +131,7 @@ export default function Storefront() {
       <header className="store__nav">
         <Link to="/" className="store__brand">
           <span className="store__logo">
-            {store.logo_url ? <img src={store.logo_url} alt="" /> : (store.name || 'S')[0]}
+            {store.logo_url ? <img src={store.logo_url} alt="" /> : <MarketMateLogo size={40} />}
           </span>
           <span>
             <strong>{store.name}</strong>
@@ -160,13 +161,19 @@ export default function Storefront() {
           <p>{store.description}</p>
           <div className="store__hero-links">
             {store.social_whatsapp && (
-              <a href={store.social_whatsapp} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">WhatsApp</a>
+              <a href={store.social_whatsapp} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+                <WhatsAppLogo size={16} /> WhatsApp
+              </a>
             )}
             {store.social_instagram && (
-              <a href={store.social_instagram} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">Instagram</a>
+              <a href={store.social_instagram} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+                <InstagramLogo size={16} /> Instagram
+              </a>
             )}
             {store.social_facebook && (
-              <a href={store.social_facebook} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">Facebook</a>
+              <a href={store.social_facebook} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+                <FacebookLogo size={16} /> Facebook
+              </a>
             )}
           </div>
         </div>
