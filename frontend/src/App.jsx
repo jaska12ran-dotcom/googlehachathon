@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
 import LandingPage from './pages/LandingPage';
@@ -51,7 +51,7 @@ function RequireAuth({ children }) {
 function RedirectIfAuthed({ children }) {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <Loading />;
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated) return <Navigate to="/app/dashboard" replace />;
   return children;
 }
 
@@ -131,9 +131,9 @@ export default function App() {
               <div className="not-found">
                 <h1>404</h1>
                 <p>That page does not exist.</p>
-                <a className="btn btn--primary" href="/">
+                <Link className="btn btn--primary" to="/">
                   Back to home
-                </a>
+                </Link>
               </div>
             </FullScreen>
           }

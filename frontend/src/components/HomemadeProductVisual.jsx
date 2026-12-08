@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { safeImageSrc } from '../utils/safeUrl';
 
 function getCategoryTheme(categoryName = '', tags = [], name = '') {
   const hay = `${categoryName} ${name} ${(tags || []).join(' ')}`.toLowerCase();
@@ -84,11 +85,12 @@ export default function HomemadeProductVisual({
 }) {
   const [broken, setBroken] = useState(false);
   const theme = getCategoryTheme(categoryName, tags, name || alt);
+  const validatedSrc = safeImageSrc(src);
 
-  if (src && !broken) {
+  if (validatedSrc && !broken) {
     return (
       <img
-        src={src}
+        src={validatedSrc}
         alt={alt || name || 'Homemade product'}
         loading={loading}
         referrerPolicy="no-referrer"

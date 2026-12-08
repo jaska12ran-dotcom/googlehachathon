@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,16 +25,82 @@ function resolvePort(): number {
   return Number(process.env.PORT || 3000);
 }
 
+function isAllowedOrigin(origin: string | undefined, req: Request): boolean {
+  if (!origin) return true; // Same-origin or non-browser client without Origin header
+
+  const configured = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (configured.includes(origin)) return true;
+
+  try {
+    const parsed = new URL(origin);
+    if (!['http:', 'https:'].includes(parsed.protocol)) return false;
+
+    const forwardedHost = String(req.headers['x-forwarded-host'] || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    const directHost = String(req.headers.host || '').trim().toLowerCase();
+    const originHost = parsed.host.toLowerCase();
+
+    if (forwardedHost && originHost === forwardedHost) return true;
+    if (directHost && originHost === directHost) return true;
+    if (
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1'
+    ) {
+      return parsed.port === String(PORT);
+    }
+  } catch {
+    return false;
+  }
+
+  return false;
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = resolvePort();
 const isProd = process.env.NODE_ENV === 'production';
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
 
-  app.use(cors({ origin: true, credentials: true }));
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  // Security headers compatible with iframe previewing
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
+  app.use(
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      if (isAllowedOrigin(origin, req)) {
+        callback(null, { origin: Boolean(origin), credentials: true });
+      } else {
+        callback(null, { origin: false });
+      }
+    })
+  );
+
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '2mb' }));
+
+  // Return structured JSON on malformed JSON request bodies
+  app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
+    if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 'invalid_json', message: 'Malformed JSON request body' },
+      });
+    }
+    return next(err);
+  });
 
   // Serve generated studio product imagery directly in both dev and production.
   app.use(

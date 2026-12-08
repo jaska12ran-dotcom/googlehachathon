@@ -7,6 +7,7 @@ import api from '../services/api';
 import EmptyState from '../components/EmptyState';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { GeminiLogo, InstagramLogo, FacebookLogo, WhatsAppLogo } from '../components/AppLogos';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 const TONES = [
   { value: 'professional', label: 'Professional' },
@@ -799,8 +800,9 @@ export default function MarketingStudio() {
         phone: phone.trim(),
         message: shareMsg,
       });
-      if (res?.url) window.open(res.url, '_blank', 'noopener,noreferrer');
-      else toast.error('The backend did not return a WhatsApp link');
+      const safeWaUrl = safeExternalUrl(res?.url);
+      if (safeWaUrl) window.open(safeWaUrl, '_blank', 'noopener,noreferrer');
+      else toast.error('The backend did not return a valid WhatsApp link');
     } catch (err) {
       toast.fromError(err, 'Could not build the WhatsApp link');
     }

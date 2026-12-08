@@ -4,33 +4,20 @@ import { setTokenProvider, setUnauthorizedHandler, api } from '../services/api';
 
 const AuthContext = createContext(null);
 
-const STORAGE_KEY = 'marketmate.session';
-
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(session) {
-  try {
-    if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-}
+const LEGACY_SESSION_KEY = 'marketmate.session';
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(loadSession);
+  const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [businesses, setBusinesses] = useState([]);
-  const [activeBusinessId, setActiveBusinessId] = useState(
-    () => localStorage.getItem('marketmate.activeBusiness') || null
-  );
+  const [activeBusinessId, setActiveBusinessId] = useState(() => {
+    try {
+      localStorage.removeItem(LEGACY_SESSION_KEY);
+      return localStorage.getItem('marketmate.activeBusiness') || null;
+    } catch {
+      return null;
+    }
+  });
   const [initializing, setInitializing] = useState(supabaseConfigured);
   const [backendStatus, setBackendStatus] = useState(null);
 
@@ -55,7 +42,6 @@ export function AuthProvider({ children }) {
     } catch (err) {
       if (err.status === 401) {
         setSession(null);
-        saveSession(null);
       }
       return null;
     }
@@ -78,7 +64,6 @@ export function AuthProvider({ children }) {
           user: data.session.user,
         };
         setSession(mapped);
-        saveSession(mapped);
       }
       setInitializing(false);
     });
@@ -92,10 +77,8 @@ export function AuthProvider({ children }) {
           user: s.user,
         };
         setSession(mapped);
-        saveSession(mapped);
       } else {
         setSession(null);
-        saveSession(null);
         setProfile(null);
         setBusinesses([]);
       }
@@ -144,7 +127,6 @@ export function AuthProvider({ children }) {
       }
     }
     setSession(null);
-    saveSession(null);
     setProfile(null);
     setBusinesses([]);
   }, []);
@@ -158,7 +140,6 @@ export function AuthProvider({ children }) {
       user: data.user,
     };
     setSession(mapped);
-    saveSession(mapped);
     return data;
   }, []);
 
@@ -171,7 +152,6 @@ export function AuthProvider({ children }) {
       user: data.user,
     };
     setSession(mapped);
-    saveSession(mapped);
     return data;
   }, []);
 
@@ -196,7 +176,6 @@ export function AuthProvider({ children }) {
             user: data.session.user,
           };
           setSession(mapped);
-          saveSession(mapped);
         }
       } catch {
         /* handled by 401 interceptor */

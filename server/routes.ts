@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import {
@@ -6,6 +7,7 @@ import {
   signToken,
   verifyToken,
   hashPassword,
+  verifyPassword,
   getRulesFor,
   levelFor,
   serializeProduct,
@@ -31,9 +33,83 @@ import {
   Type,
 } from './gemini';
 
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+function detectImageMime(buf: Buffer): string | null {
+  if (!buf || buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (buf.subarray(0, 6).toString('ascii') === 'GIF87a' || buf.subarray(0, 6).toString('ascii') === 'GIF89a') {
+    return 'image/gif';
+  }
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+    return 'image/webp';
+  }
+  return null;
+}
+
+function sanitizeExternalUrl(val: unknown): string | null {
+  if (val === null || val === undefined) return null;
+  const raw = String(val).trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    /* reject malformed or unsafe scheme */
+  }
+  return null;
+}
+
+function sanitizeImageUrl(val: unknown): string | null {
+  if (val === null || val === undefined) return null;
+  const raw = String(val).trim();
+  if (!raw) return null;
+  if (raw.startsWith('/src/assets/images/') && !raw.includes('..')) return raw;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(raw)) return raw;
+  return sanitizeExternalUrl(raw);
+}
+
+function phoneDigitsMatch(a: unknown, b: unknown): boolean {
+  const da = String(a || '').replace(/\D/g, '');
+  const dbNum = String(b || '').replace(/\D/g, '');
+  if (!da || !dbNum) return false;
+  if (da === dbNum) return true;
+  if (da.length >= 10 && dbNum.length >= 10) {
+    return da.slice(-10) === dbNum.slice(-10);
+  }
+  return false;
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 6 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      const err = new Error('Only JPEG, PNG, WebP or GIF images are allowed') as Error & {
+        status?: number;
+        code?: string;
+      };
+      err.status = 400;
+      err.code = 'validation_error';
+      cb(err);
+    }
+  },
 });
 
 function ok(res: Response, data?: any, message?: string, status = 200, meta?: any) {
@@ -81,8 +157,8 @@ function getBearerUser(req: Request): { id: string; email: string } | null {
   const token = auth.slice(7).trim();
   const decoded = verifyToken(token);
   if (!decoded) return null;
-  const exists = db.users.find((u) => u.id === decoded.id);
-  return exists ? { id: exists.id, email: exists.email } : decoded;
+  const exists = db.users.find((u) => u.id === decoded.id && u.email === decoded.email);
+  return exists ? { id: exists.id, email: exists.email } : null;
 }
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
@@ -251,8 +327,12 @@ export function createApiRouter(): Router {
       return fail(res, 'Email and password are required', 400, 'validation_error');
     }
     const user = db.users.find((u) => u.email === email);
-    if (!user || user.password_hash !== hashPassword(password)) {
+    const pwCheck = user ? verifyPassword(password, user.password_hash) : { ok: false, needsRehash: false };
+    if (!user || !pwCheck.ok) {
       return fail(res, 'Incorrect email or password', 401, 'unauthorized');
+    }
+    if (pwCheck.needsRehash) {
+      user.password_hash = hashPassword(password);
     }
     const access_token = signToken({ id: user.id, email: user.email });
     return ok(
@@ -272,7 +352,9 @@ export function createApiRouter(): Router {
     const token = req.body?.refresh_token;
     const decoded = verifyToken(token);
     if (!decoded) return fail(res, 'Session expired, please sign in again', 401, 'unauthorized');
-    const access_token = signToken(decoded);
+    const user = db.users.find((u) => u.id === decoded.id && u.email === decoded.email);
+    if (!user) return fail(res, 'Session expired, please sign in again', 401, 'unauthorized');
+    const access_token = signToken({ id: user.id, email: user.email });
     return ok(res, { access_token, refresh_token: access_token, expires_in: 604800 });
   });
 
@@ -328,11 +410,11 @@ export function createApiRouter(): Router {
       location: req.body?.location ?? null,
       contact_number: req.body?.contact_number ?? null,
       email: req.body?.email ?? null,
-      logo_url: req.body?.logo_url ?? null,
-      website: req.body?.website ?? null,
-      social_instagram: req.body?.social_instagram ?? null,
-      social_facebook: req.body?.social_facebook ?? null,
-      social_whatsapp: req.body?.social_whatsapp ?? null,
+      logo_url: sanitizeImageUrl(req.body?.logo_url),
+      website: sanitizeExternalUrl(req.body?.website),
+      social_instagram: sanitizeExternalUrl(req.body?.social_instagram),
+      social_facebook: sanitizeExternalUrl(req.body?.social_facebook),
+      social_whatsapp: sanitizeExternalUrl(req.body?.social_whatsapp),
       target_customer_group: req.body?.target_customer_group ?? null,
       marketing_language: req.body?.marketing_language || 'English',
       currency: req.body?.currency || 'INR',
@@ -358,10 +440,22 @@ export function createApiRouter(): Router {
       'logo_url', 'website', 'social_instagram', 'social_facebook', 'social_whatsapp',
       'target_customer_group', 'marketing_language', 'currency',
     ];
+    const urlFields = new Set(['website', 'social_instagram', 'social_facebook', 'social_whatsapp']);
     let changed = false;
     for (const k of allowed) {
       if (req.body?.[k] !== undefined) {
-        biz[k] = req.body[k];
+        if (urlFields.has(k)) {
+          const raw = String(req.body[k] ?? '').trim();
+          const cleaned = sanitizeExternalUrl(raw);
+          if (raw && !cleaned) {
+            return fail(res, `${k} must start with http:// or https://`, 400, 'validation_error');
+          }
+          biz[k] = cleaned;
+        } else if (k === 'logo_url') {
+          biz[k] = sanitizeImageUrl(req.body[k]);
+        } else {
+          biz[k] = req.body[k];
+        }
         changed = true;
       }
     }
@@ -388,7 +482,8 @@ export function createApiRouter(): Router {
     const biz = fetchOwnedBusiness(String(req.params.businessId), req.user!.id, res);
     if (!biz) return;
     if (!req.file) return fail(res, "Attach the logo as a 'file' field", 400, 'validation_error');
-    const mime = req.file.mimetype || 'image/png';
+    const mime = detectImageMime(req.file.buffer);
+    if (!mime) return fail(res, 'Invalid or unsupported image file', 400, 'validation_error');
     const dataUrl = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
     biz.logo_url = dataUrl;
     biz.updated_at = new Date().toISOString();
@@ -503,13 +598,13 @@ export function createApiRouter(): Router {
       name,
       description: req.body?.description ?? null,
       short_description: req.body?.short_description ?? null,
-      price: Number(req.body?.price ?? 0),
-      production_cost: Number(req.body?.production_cost ?? 0),
-      packaging_cost: Number(req.body?.packaging_cost ?? 0),
-      delivery_cost: Number(req.body?.delivery_cost ?? 0),
-      stock: Number(req.body?.stock ?? 0),
-      low_stock_threshold: Number(req.body?.low_stock_threshold ?? 5),
-      image_url: req.body?.image_url ?? null,
+      price: Math.max(0, Number(req.body?.price ?? 0) || 0),
+      production_cost: Math.max(0, Number(req.body?.production_cost ?? 0) || 0),
+      packaging_cost: Math.max(0, Number(req.body?.packaging_cost ?? 0) || 0),
+      delivery_cost: Math.max(0, Number(req.body?.delivery_cost ?? 0) || 0),
+      stock: Math.max(0, Math.round(Number(req.body?.stock ?? 0) || 0)),
+      low_stock_threshold: Math.max(0, Math.round(Number(req.body?.low_stock_threshold ?? 5) || 0)),
+      image_url: sanitizeImageUrl(req.body?.image_url),
       ingredients: req.body?.ingredients ?? null,
       additional_info: req.body?.additional_info ?? null,
       manufacturing_date: req.body?.manufacturing_date ?? null,
@@ -555,10 +650,21 @@ export function createApiRouter(): Router {
       'low_stock_threshold', 'image_url', 'ingredients', 'additional_info',
       'manufacturing_date', 'expiry_date', 'weight', 'is_available', 'is_published', 'tags',
     ];
+    const nonNegNums = new Set(['price', 'production_cost', 'packaging_cost', 'delivery_cost', 'stock', 'low_stock_threshold']);
     let changed = false;
     for (const k of fields) {
       if (req.body?.[k] !== undefined) {
-        p[k] = req.body[k];
+        if (k === 'image_url') {
+          p[k] = sanitizeImageUrl(req.body[k]);
+        } else if (nonNegNums.has(k)) {
+          const val = Number(req.body[k]);
+          if (!Number.isFinite(val) || val < 0) {
+            return fail(res, `${k} must be a non-negative number`, 400, 'validation_error');
+          }
+          p[k] = k === 'stock' || k === 'low_stock_threshold' ? Math.round(val) : val;
+        } else {
+          p[k] = req.body[k];
+        }
         changed = true;
       }
     }
@@ -595,7 +701,8 @@ export function createApiRouter(): Router {
     if (!p) return fail(res, 'Product not found', 404, 'not_found');
     if (!fetchOwnedBusiness(p.business_id, req.user!.id, res)) return;
     if (!req.file) return fail(res, "Attach the image as a 'file' field", 400, 'validation_error');
-    const mime = req.file.mimetype || 'image/png';
+    const mime = detectImageMime(req.file.buffer);
+    if (!mime) return fail(res, 'Invalid or unsupported image file', 400, 'validation_error');
     const dataUrl = `data:${mime};base64,${req.file.buffer.toString('base64')}`;
     p.image_url = dataUrl;
     return ok(res, { image_url: dataUrl, product: serializeProduct(p) }, 'Image uploaded');
@@ -608,6 +715,14 @@ export function createApiRouter(): Router {
     let subtotal = 0;
 
     for (const it of items) {
+      const qty = Number(it?.quantity);
+      if (!Number.isInteger(qty) || qty <= 0 || qty > 500) {
+        errors.push({
+          product_id: String(it?.product_id || ''),
+          message: 'Quantity must be a positive whole number (1–500)',
+        });
+        continue;
+      }
       const product = db.products.find((p) => p.id === it.product_id && p.business_id === businessId);
       if (!product) {
         errors.push({ product_id: it.product_id, message: 'Product not found' });
@@ -618,18 +733,18 @@ export function createApiRouter(): Router {
         continue;
       }
       const stock = Number(product.stock || 0);
-      if (stock < it.quantity) {
+      if (stock < qty) {
         errors.push({ product_id: it.product_id, message: `Only ${stock} left of ${product.name}` });
         continue;
       }
       const price = Number(product.price || 0);
-      const lineTotal = Math.round(price * it.quantity * 100) / 100;
+      const lineTotal = Math.round(price * qty * 100) / 100;
       const unitCost =
         Math.round((Number(product.production_cost || 0) + Number(product.packaging_cost || 0)) * 100) / 100;
       lines.push({
         product_id: product.id,
         product_name: product.name,
-        quantity: it.quantity,
+        quantity: qty,
         unit_price: price,
         unit_cost: unitCost,
         line_total: lineTotal,
@@ -687,14 +802,31 @@ export function createApiRouter(): Router {
     if (errors.length) return fail(res, 'Order could not be placed', 400, 'validation_error', errors);
 
     const rules = getRulesFor(bid);
-    const customerEmail = req.body?.customer_email ? String(req.body.customer_email).trim() : null;
+    const customerEmail = req.body?.customer_email ? String(req.body.customer_email).trim().toLowerCase() : null;
     const customerName = String(req.body?.customer_name || '').trim() || 'Guest Customer';
+    const deliveryPhone = req.body?.delivery_phone ? String(req.body.delivery_phone).trim() : null;
 
     let customer = customerEmail
-      ? db.customers.find((c) => c.business_id === bid && c.email === customerEmail)
+      ? db.customers.find(
+          (c) => c.business_id === bid && String(c.email || '').trim().toLowerCase() === customerEmail
+        )
       : undefined;
+
+    const requestedRedeem = Math.max(0, Math.floor(Number(req.body?.redeem_points || 0) || 0));
+    const isOwner = Boolean(user && biz.owner_id === user.id);
+    if (requestedRedeem > 0 && !isOwner) {
+      if (!customer || !phoneDigitsMatch(customer.phone, deliveryPhone)) {
+        return fail(
+          res,
+          'Matching customer email and phone are required to redeem loyalty points',
+          400,
+          'validation_error'
+        );
+      }
+    }
+
     const existingPoints = Number(customer?.loyalty_points || 0);
-    const redeemPts = Math.min(Number(req.body?.redeem_points || 0), existingPoints);
+    const redeemPts = Math.min(requestedRedeem, existingPoints);
     const discount = redeemDiscount(redeemPts, rules, subtotal);
     const deliveryFee = subtotal < 500 ? 40 : 0;
     const total = Math.round((subtotal - discount + deliveryFee) * 100) / 100;
@@ -707,7 +839,7 @@ export function createApiRouter(): Router {
         business_id: bid,
         name: customerName,
         email: customerEmail,
-        phone: req.body?.delivery_phone ?? null,
+        phone: deliveryPhone,
         address: req.body?.delivery_address ?? null,
         city: req.body?.delivery_city ?? null,
         marketing_consent: false,
@@ -722,10 +854,14 @@ export function createApiRouter(): Router {
       db.customers.push(customer);
     }
 
-    const orderNum = `MM-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.random()
-      .toString(36)
-      .slice(2, 8)
+    const orderNum = `MM-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${crypto
+      .randomBytes(3)
+      .toString('hex')
       .toUpperCase()}`;
+
+    const allowedPayments = new Set(['COD', 'UPI', 'Bank Transfer', 'Razorpay', 'Card']);
+    const rawMethod = String(req.body?.payment_method || 'COD').trim();
+    const paymentMethod = allowedPayments.has(rawMethod) ? rawMethod : 'COD';
 
     const order = {
       id: uuid(),
@@ -739,11 +875,11 @@ export function createApiRouter(): Router {
       total,
       points_earned: pointsEarned,
       points_redeemed: redeemPts,
-      payment_method: req.body?.payment_method || 'COD',
+      payment_method: paymentMethod,
       payment_status: 'Pending',
       delivery_address: req.body?.delivery_address ?? null,
       delivery_city: req.body?.delivery_city ?? null,
-      delivery_phone: req.body?.delivery_phone ?? null,
+      delivery_phone: deliveryPhone,
       customer_name: customerName,
       customer_email: customerEmail,
       notes: req.body?.notes ?? null,
@@ -927,7 +1063,16 @@ export function createApiRouter(): Router {
     let changed = false;
     for (const k of allowed) {
       if (req.body?.[k] !== undefined && req.body?.[k] !== null) {
-        order[k] = req.body[k];
+        if (k === 'payment_reference') {
+          const raw = String(req.body[k]).trim();
+          const cleaned = sanitizeExternalUrl(raw);
+          if (raw && !cleaned) {
+            return fail(res, 'payment_reference must be a valid http(s) URL', 400, 'validation_error');
+          }
+          order[k] = cleaned;
+        } else {
+          order[k] = req.body[k];
+        }
         changed = true;
       }
     }
@@ -1733,8 +1878,8 @@ export function createApiRouter(): Router {
     const idemp = req.body?.idempotency_key;
     if (!bid) return fail(res, 'business_id is required', 400, 'validation_error');
     if (!fetchOwnedBusiness(bid, req.user!.id, res)) return;
-    if (!cid || points === 0 || !reason) {
-      return fail(res, 'customer_id, non-zero points, and reason are required', 400, 'validation_error');
+    if (!cid || !Number.isInteger(points) || points === 0 || Math.abs(points) > 100000 || !reason) {
+      return fail(res, 'customer_id, non-zero whole points, and reason are required', 400, 'validation_error');
     }
     const cust = db.customers.find((c) => c.id === cid && c.business_id === bid);
     if (!cust) return fail(res, 'Customer not found', 404, 'not_found');
@@ -1957,11 +2102,13 @@ export function createApiRouter(): Router {
     if (!bid) return fail(res, 'business_id is required', 400, 'validation_error');
     if (!fetchOwnedBusiness(bid, req.user!.id, res)) return;
 
-    const pids: string[] = Array.isArray(req.body?.product_ids) ? req.body.product_ids : [];
-    if (pids.length < 2) return fail(res, 'A bundle needs at least two products', 400, 'validation_error');
-    const products = db.products.filter((p) => pids.includes(p.id));
+    const pids: string[] = Array.isArray(req.body?.product_ids)
+      ? [...new Set(req.body.product_ids.map((id: any) => String(id)))]
+      : [];
+    if (pids.length < 2) return fail(res, 'A bundle needs at least two unique products', 400, 'validation_error');
+    const products = db.products.filter((p) => p.business_id === bid && pids.includes(p.id));
     if (products.length !== pids.length) {
-      return fail(res, 'One or more products no longer exist', 400, 'validation_error');
+      return fail(res, 'One or more products do not belong to this business', 400, 'validation_error');
     }
 
     const original = Math.round(products.reduce((s, p) => s + Number(p.price || 0), 0) * 100) / 100;
@@ -2342,18 +2489,17 @@ export function createApiRouter(): Router {
     const title = String(req.body?.title || '').trim();
 
     if (!productId) return fail(res, 'product_id is required', 400, 'validation_error');
-    if (rating < 1 || rating > 5) return fail(res, 'rating must be between 1 and 5', 400, 'validation_error');
+    if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+      return fail(res, 'rating must be between 1 and 5', 400, 'validation_error');
+    }
     if (comment.length < 3) return fail(res, 'Please write a short comment', 400, 'validation_error');
 
     const order = orderNum ? db.orders.find((o) => o.order_number === orderNum) : null;
     if (!order) return fail(res, 'Enter a valid order number so we can verify your purchase', 400, 'validation_error');
-    if (phone) {
-      const orderPhone = String(order.delivery_phone || '').replace(/\D/g, '');
-      if (orderPhone && orderPhone !== phone) {
-        return fail(res, 'Phone does not match this order', 400, 'validation_error');
-      }
+    if (order.delivery_phone && !phoneDigitsMatch(order.delivery_phone, phone)) {
+      return fail(res, 'Phone does not match this order', 400, 'validation_error');
     }
-    const product = db.products.find((p) => p.id === productId);
+    const product = db.products.find((p) => p.id === productId && p.business_id === order.business_id);
     if (!product) return fail(res, 'Product not found', 404, 'not_found');
     if (db.product_reviews.some((r) => r.order_id === order.id && r.product_id === productId)) {
       return fail(res, 'You have already reviewed this product for this order', 400, 'validation_error');
@@ -2364,7 +2510,7 @@ export function createApiRouter(): Router {
       product_id: productId,
       customer_id: order.customer_id,
       order_id: order.id,
-      rating,
+      rating: Math.round(rating),
       title: title.slice(0, 200) || null,
       comment: comment.slice(0, 4000),
       status: 'Approved',
@@ -2381,9 +2527,7 @@ export function createApiRouter(): Router {
     if (!orderNum) return fail(res, 'order_number is required', 400, 'validation_error');
     if (!phone) return fail(res, 'phone is required to look up an order', 400, 'validation_error');
     const order = db.orders.find((o) => o.order_number === orderNum);
-    if (!order) return fail(res, 'No order found with that order number', 404, 'not_found');
-    const orderPhone = String(order.delivery_phone || '').replace(/\D/g, '');
-    if (orderPhone && orderPhone !== phone) {
+    if (!order || !phoneDigitsMatch(order.delivery_phone, phone)) {
       return fail(res, 'No order found matching those details', 404, 'not_found');
     }
     const items = db.order_items.filter((i) => i.order_id === order.id);
@@ -2392,10 +2536,16 @@ export function createApiRouter(): Router {
 
   // Error handler for API routes
   api.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') {
+      return fail(res, 'File exceeds maximum 6 MB upload limit', 400, 'validation_error');
+    }
     const status = err?.status || 500;
     const code = err?.code || (status === 503 ? 'not_configured' : 'server_error');
-    const message = err?.message || 'Internal server error';
-    return fail(res, message, status, code, err?.details);
+    const message =
+      status >= 500 && process.env.NODE_ENV === 'production'
+        ? 'Internal server error'
+        : err?.message || 'Internal server error';
+    return fail(res, message, status, code, status < 500 ? err?.details : undefined);
   });
 
   return api;

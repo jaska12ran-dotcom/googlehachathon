@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -153,15 +153,14 @@ export default function BusinessProfile() {
           <h1>Business Profile</h1>
           <p>This information appears on your storefront and in generated marketing content.</p>
         </div>
-        {storeUrl && (
+        {activeBusiness && (
           <div className="page-head__actions">
-            <button
-              type="button"
+            <Link
+              to={`/store/${activeBusiness.id}`}
               className="btn btn--secondary"
-              onClick={() => window.open(storeUrl, '_blank', 'noopener')}
             >
-              View storefront ↗
-            </button>
+              View storefront →
+            </Link>
           </div>
         )}
       </div>

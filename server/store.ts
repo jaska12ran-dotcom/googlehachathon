@@ -2,7 +2,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const TOKEN_SECRET = process.env.FLASK_SECRET_KEY || 'marketmate-dev-secret-key';
+const TOKEN_SECRET =
+  process.env.FLASK_SECRET_KEY ||
+  process.env.SESSION_SECRET ||
+  crypto.randomBytes(32).toString('hex');
 const STORE_PATH = path.resolve(process.cwd(), '.data', 'store.json');
 
 export function daysAgoIso(days: number): string {
@@ -29,16 +32,37 @@ export function signToken(user: { id: string; email: string }): string {
 }
 
 export function verifyToken(token: string): { id: string; email: string } | null {
-  if (!token || !token.includes('.')) return null;
-  const [payload, sig] = token.split('.');
-  const expected = crypto
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return null;
+
+  const expectedBuf = crypto
     .createHmac('sha256', TOKEN_SECRET)
     .update(payload)
-    .digest('base64url');
-  if (sig !== expected) return null;
+    .digest();
+  let sigBuf: Buffer;
+  try {
+    sigBuf = Buffer.from(sig, 'base64url');
+  } catch {
+    return null;
+  }
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+
   try {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (parsed.exp && parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (
+      !parsed ||
+      typeof parsed.id !== 'string' ||
+      typeof parsed.email !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
     return { id: parsed.id, email: parsed.email };
   } catch {
     return null;
@@ -46,7 +70,37 @@ export function verifyToken(token: string): { id: string; email: string } | null
 }
 
 export function hashPassword(pw: string): string {
-  return crypto.createHash('sha256').update(pw).digest('hex');
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(pw, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+export function verifyPassword(pw: string, stored: string): { ok: boolean; needsRehash: boolean } {
+  if (!stored || typeof stored !== 'string') return { ok: false, needsRehash: false };
+  if (stored.startsWith('scrypt$')) {
+    const parts = stored.split('$');
+    if (parts.length !== 3) return { ok: false, needsRehash: false };
+    const [, salt, hexHash] = parts;
+    if (!salt || !hexHash) return { ok: false, needsRehash: false };
+    try {
+      const expected = Buffer.from(hexHash, 'hex');
+      const actual = crypto.scryptSync(pw, salt, expected.length);
+      return {
+        ok: actual.length === expected.length && crypto.timingSafeEqual(actual, expected),
+        needsRehash: false,
+      };
+    } catch {
+      return { ok: false, needsRehash: false };
+    }
+  }
+  // Legacy SHA-256 support so existing stored accounts migrate seamlessly on next login
+  if (/^[a-f0-9]{64}$/i.test(stored)) {
+    const legacy = crypto.createHash('sha256').update(pw).digest();
+    const expected = Buffer.from(stored, 'hex');
+    const ok = legacy.length === expected.length && crypto.timingSafeEqual(legacy, expected);
+    return { ok, needsRehash: ok };
+  }
+  return { ok: false, needsRehash: false };
 }
 
 export const DEFAULT_LOYALTY_RULES = {
@@ -658,12 +712,14 @@ function hydrateStore() {
 export function persistStore() {
   try {
     const dir = path.dirname(STORE_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const snapshot: Record<string, any> = {};
     for (const [k, v] of Object.entries(db)) {
       snapshot[k] = v instanceof Map ? Object.fromEntries(v) : v;
     }
-    fs.writeFileSync(STORE_PATH, JSON.stringify(snapshot), 'utf8');
+    const tmpPath = `${STORE_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(snapshot), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmpPath, STORE_PATH);
   } catch {
     /* ignore write errors in read-only environments */
   }

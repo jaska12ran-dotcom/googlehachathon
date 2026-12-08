@@ -8,6 +8,7 @@ import HomemadeProductVisual, {
   resetCardLightEffect,
 } from '../components/HomemadeProductVisual';
 import { MarketMateLogo, WhatsAppLogo, InstagramLogo, FacebookLogo } from '../components/AppLogos';
+import { safeExternalUrl, safeImageSrc } from '../utils/safeUrl';
 import './storefront.css';
 
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -164,7 +165,11 @@ export default function Storefront() {
       <header className="store__nav">
         <Link to="/" className="store__brand">
           <span className="store__logo">
-            {store.logo_url ? <img src={store.logo_url} alt="" /> : <MarketMateLogo size={40} />}
+            {safeImageSrc(store.logo_url) ? (
+              <img src={safeImageSrc(store.logo_url)} alt="" />
+            ) : (
+              <MarketMateLogo size={40} />
+            )}
           </span>
           <span>
             <strong>{store.name}</strong>
@@ -195,18 +200,18 @@ export default function Storefront() {
             <h1>{store.name}</h1>
             <p>{store.description}</p>
             <div className="store__hero-links">
-              {store.social_whatsapp && (
-                <a href={store.social_whatsapp} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+              {safeExternalUrl(store.social_whatsapp) && (
+                <a href={safeExternalUrl(store.social_whatsapp)} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--sm">
                   <WhatsAppLogo size={16} /> WhatsApp
                 </a>
               )}
-              {store.social_instagram && (
-                <a href={store.social_instagram} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+              {safeExternalUrl(store.social_instagram) && (
+                <a href={safeExternalUrl(store.social_instagram)} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--sm">
                   <InstagramLogo size={16} /> Instagram
                 </a>
               )}
-              {store.social_facebook && (
-                <a href={store.social_facebook} target="_blank" rel="noreferrer" className="btn btn--secondary btn--sm">
+              {safeExternalUrl(store.social_facebook) && (
+                <a href={safeExternalUrl(store.social_facebook)} target="_blank" rel="noopener noreferrer" className="btn btn--secondary btn--sm">
                   <FacebookLogo size={16} /> Facebook
                 </a>
               )}

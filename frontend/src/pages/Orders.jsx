@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import { StatusBadge } from './Dashboard';
+import { safeExternalUrl } from '../utils/safeUrl';
 
 const inr = (n) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -283,14 +284,15 @@ export default function Orders() {
     setPayInfo(null);
     try {
       const res = await api.post(`/orders/${order.id}/payment/link`);
+      const safeUrl = safeExternalUrl(res?.payment_url);
       if (!res?.configured) {
         setPayInfo({ type: 'info', text: res.message });
-      } else if (res.ok && res.payment_url) {
+      } else if (safeUrl) {
         setPayInfo({
           type: 'success',
           text: 'Payment link created. Opening it in a new tab.',
         });
-        window.open(res.payment_url, '_blank', 'noopener,noreferrer');
+        window.open(safeUrl, '_blank', 'noopener,noreferrer');
       } else {
         setPayInfo({ type: 'error', text: res.message || 'Could not create a payment link.' });
       }
@@ -909,12 +911,12 @@ export default function Orders() {
                 {payBusy && <span className="btn__spinner" aria-hidden="true" />}
                 Create payment link
               </button>
-              {detail.payment_reference && (
+              {safeExternalUrl(detail.payment_reference) && (
                 <a
                   className="btn btn--ghost btn--sm"
-                  href={detail.payment_reference}
+                  href={safeExternalUrl(detail.payment_reference)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   Open payment page
                 </a>

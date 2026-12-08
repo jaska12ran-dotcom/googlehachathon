@@ -9,6 +9,7 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import StatCard from '../components/StatCard';
 import HomemadeProductVisual from '../components/HomemadeProductVisual';
+import { safeImageSrc } from '../utils/safeUrl';
 
 const inr = (n) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -493,9 +494,9 @@ export default function Products() {
                             overflow: 'hidden',
                           }}
                         >
-                          {p.image_url ? (
+                          {safeImageSrc(p.image_url) ? (
                             <img
-                              src={p.image_url}
+                              src={safeImageSrc(p.image_url)}
                               alt={p.name}
                               referrerPolicy="no-referrer"
                               style={{ width: 44, height: 44, objectFit: 'cover' }}
@@ -1003,9 +1004,9 @@ export default function Products() {
                   background: 'var(--cream-100)',
                 }}
               >
-                {editing.image_url ? (
+                {safeImageSrc(editing.image_url) ? (
                   <img
-                    src={editing.image_url}
+                    src={safeImageSrc(editing.image_url)}
                     alt={editing.name}
                     referrerPolicy="no-referrer"
                     style={{ width: 64, height: 64, objectFit: 'cover' }}
