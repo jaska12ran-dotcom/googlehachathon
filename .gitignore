@@ -33,5 +33,6 @@ Thumbs.db
 htmlcov/
 .pytest_cache/
 
-# Uploads cache
+# Uploads cache & local runtime data
 tmp/
+.data/

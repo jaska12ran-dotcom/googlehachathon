@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const TOKEN_SECRET = process.env.FLASK_SECRET_KEY || 'marketmate-dev-secret-key';
+const STORE_PATH = path.resolve(process.cwd(), '.data', 'store.json');
 
 export function daysAgoIso(days: number): string {
   return new Date(Date.now() - days * 86400_000).toISOString();
@@ -618,3 +621,38 @@ export function getRulesFor(businessId: string) {
   const saved = db.loyalty_rules.get(businessId);
   return saved ? { ...DEFAULT_LOYALTY_RULES, ...saved } : { ...DEFAULT_LOYALTY_RULES };
 }
+
+function hydrateStore() {
+  try {
+    if (!fs.existsSync(STORE_PATH)) return;
+    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    for (const [k, v] of Object.entries(parsed)) {
+      if (k === 'loyalty_rules' && v && typeof v === 'object') {
+        db.loyalty_rules = new Map(Object.entries(v));
+      } else if (Array.isArray((db as any)[k]) && Array.isArray(v)) {
+        (db as any)[k] = v;
+      }
+    }
+  } catch {
+    /* keep seeded in-memory store */
+  }
+}
+
+export function persistStore() {
+  try {
+    const dir = path.dirname(STORE_PATH);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const snapshot: Record<string, any> = {};
+    for (const [k, v] of Object.entries(db)) {
+      snapshot[k] = v instanceof Map ? Object.fromEntries(v) : v;
+    }
+    fs.writeFileSync(STORE_PATH, JSON.stringify(snapshot), 'utf8');
+  } catch {
+    /* ignore write errors in read-only environments */
+  }
+}
+
+hydrateStore();

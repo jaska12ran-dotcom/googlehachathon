@@ -11,6 +11,7 @@ import {
   serializeProduct,
   serializeBusiness,
   orderSummary,
+  persistStore,
   DEFAULT_LOYALTY_RULES,
 } from './store';
 import {
@@ -176,6 +177,15 @@ const FESTIVALS_2026 = [
 
 export function createApiRouter(): Router {
   const api = Router();
+
+  api.use((req, res, next) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+      res.on('finish', () => {
+        if (res.statusCode < 400) persistStore();
+      });
+    }
+    next();
+  });
 
   // ------------------------------------------------------------------ Health
   api.get('/health', (_req, res) => {
