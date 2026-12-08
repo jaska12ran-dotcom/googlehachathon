@@ -40,18 +40,19 @@ export default function useApi(path, params = null, { enabled = true, deps = [] 
     [path, JSON.stringify(params), enabled, ...deps]
   );
 
-  // Auto-fetch when the key changes
+  const serializedKey = JSON.stringify([path, params, enabled]);
+
+  // Auto-fetch when path, params, or enabled state changes
   useEffect(() => {
-    const key = JSON.stringify([path, params, enabled]);
-    if (key === keyRef.current) return;
-    keyRef.current = key;
+    if (serializedKey === keyRef.current) return;
+    keyRef.current = serializedKey;
     if (path && enabled) run();
     else {
       setLoading(false);
       setData(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keyRef.current, path, enabled]);
+  }, [serializedKey, path, enabled]);
 
   return {
     data,
