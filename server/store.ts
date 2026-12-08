@@ -75,6 +75,15 @@ export function levelFor(points: number, rules = DEFAULT_LOYALTY_RULES): string 
 const DEMO_USER_ID = '00000000-0000-0000-0000-000000000001';
 const DEMO_BIZ_ID = '11111111-1111-1111-1111-111111111111';
 
+const SEEDED_PRODUCT_IMAGES: Record<string, string> = {
+  '33333333-3333-3333-3333-333333333301': '/src/assets/images/product_avakaya_pickle_1796721497721.jpg',
+  '33333333-3333-3333-3333-333333333302': '/src/assets/images/product_gongura_pickle_1796721498244.jpg',
+  '33333333-3333-3333-3333-333333333303': '/src/assets/images/product_sambar_powder_1796721498560.jpg',
+  '33333333-3333-3333-3333-333333333304': '/src/assets/images/product_gunpowder_podi_1796721498632.jpg',
+  '33333333-3333-3333-3333-333333333305': '/src/assets/images/product_murukku_chakli_1796721499225.jpg',
+  '33333333-3333-3333-3333-333333333306': '/src/assets/images/product_boondi_ladoo_1796721500755.jpg',
+};
+
 export const db = {
   users: [
     {
@@ -136,7 +145,7 @@ export const db = {
       description: 'Traditional Andhra avakaya made with raw mango, ground mustard powder, chilli powder and cold-pressed sesame oil. Sun-matured for 7 days for authentic tangy taste.',
       short_description: 'Spicy raw mango pickle with mustard kick',
       price: 299, production_cost: 145, packaging_cost: 22, delivery_cost: 40,
-      stock: 48, low_stock_threshold: 10, image_url: null,
+      stock: 48, low_stock_threshold: 10, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333301'],
       ingredients: 'Raw mango, mustard powder, red chilli powder, sesame oil, salt, fenugreek',
       additional_info: 'Store in a cool dry place. Use a dry spoon. Consume within 6 months of opening.',
       weight: '400 g', is_available: true, is_published: true,
@@ -151,7 +160,7 @@ export const db = {
       description: 'Sorrel leaf pickle with a perfect sweet-sour-spicy balance. Made from fresh gongura leaves and hand-ground spices.',
       short_description: 'Tangy sorrel leaf pickle',
       price: 279, production_cost: 130, packaging_cost: 22, delivery_cost: 40,
-      stock: 4, low_stock_threshold: 8, image_url: null,
+      stock: 4, low_stock_threshold: 8, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333302'],
       ingredients: 'Gongura leaves, sesame oil, mustard, red chilli, garlic, salt',
       additional_info: 'Refrigerate after opening. Consume within 3 months.',
       weight: '350 g', is_available: true, is_published: true,
@@ -166,7 +175,7 @@ export const db = {
       description: 'Freshly roasted and stone-ground sambar powder. Aromatic blend of coriander, chillies, pepper, lentils and fenugreek.',
       short_description: 'Freshly ground sambar powder',
       price: 199, production_cost: 82, packaging_cost: 18, delivery_cost: 35,
-      stock: 65, low_stock_threshold: 10, image_url: null,
+      stock: 65, low_stock_threshold: 10, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333303'],
       ingredients: 'Coriander seeds, dried chillies, black pepper, cumin, fenugreek, turdal, chana dal, curry leaves',
       additional_info: 'Airtight container away from sunlight. Best within 4 months.',
       weight: '250 g', is_available: true, is_published: true,
@@ -181,7 +190,7 @@ export const db = {
       description: 'Crispy roasted lentil and chilli podi — the classic idli/dosa accompaniment. Stone ground in small batches.',
       short_description: 'Spicy lentil podi for idli & dosa',
       price: 179, production_cost: 70, packaging_cost: 18, delivery_cost: 35,
-      stock: 3, low_stock_threshold: 8, image_url: null,
+      stock: 3, low_stock_threshold: 8, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333304'],
       ingredients: 'Urad dal, chana dal, dried red chillies, sesame oil, asafoetida, salt',
       additional_info: 'Best paired with hot rice and sesame oil.',
       weight: '200 g', is_available: true, is_published: true,
@@ -196,7 +205,7 @@ export const db = {
       description: 'Hand-pressed, deep-fried rice and urad dal spirals. Crunchy, lightly peppery and utterly addictive.',
       short_description: 'Crispy hand-pressed chakli',
       price: 149, production_cost: 58, packaging_cost: 15, delivery_cost: 35,
-      stock: 40, low_stock_threshold: 10, image_url: null,
+      stock: 40, low_stock_threshold: 10, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333305'],
       ingredients: 'Rice flour, urad dal flour, sesame seeds, butter, chilli powder, asafoetida, salt',
       additional_info: 'Store in an airtight tin. Stays crisp for 15 days.',
       weight: '250 g', is_available: true, is_published: true,
@@ -211,7 +220,7 @@ export const db = {
       description: 'Melt-in-mouth festive ladoos made from gram flour pearls soaked in sugar syrup and cardamom.',
       short_description: 'Festive boondi ladoo box',
       price: 399, production_cost: 210, packaging_cost: 35, delivery_cost: 45,
-      stock: 25, low_stock_threshold: 5, image_url: null,
+      stock: 25, low_stock_threshold: 5, image_url: SEEDED_PRODUCT_IMAGES['33333333-3333-3333-3333-333333333306'],
       ingredients: 'Gram flour, sugar, ghee, cardamom, saffron, edible camphor',
       additional_info: 'Best consumed within 10 days. Refrigerate in humid weather.',
       weight: '500 g (12 pcs)', is_available: true, is_published: true,
@@ -634,6 +643,11 @@ function hydrateStore() {
         db.loyalty_rules = new Map(Object.entries(v));
       } else if (Array.isArray((db as any)[k]) && Array.isArray(v)) {
         (db as any)[k] = v;
+      }
+    }
+    for (const p of db.products) {
+      if (!p.image_url && SEEDED_PRODUCT_IMAGES[p.id]) {
+        p.image_url = SEEDED_PRODUCT_IMAGES[p.id];
       }
     }
   } catch {

@@ -8,6 +8,7 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import EmptyState from '../components/EmptyState';
 import StatCard from '../components/StatCard';
+import HomemadeProductVisual from '../components/HomemadeProductVisual';
 
 const inr = (n) =>
   '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
@@ -495,11 +496,18 @@ export default function Products() {
                           {p.image_url ? (
                             <img
                               src={p.image_url}
-                              alt=""
+                              alt={p.name}
+                              referrerPolicy="no-referrer"
                               style={{ width: 44, height: 44, objectFit: 'cover' }}
                             />
                           ) : (
-                            <span aria-hidden="true">📷</span>
+                            <HomemadeProductVisual
+                              name={p.name}
+                              categoryName={catMap[p.category_id]}
+                              tags={p.tags}
+                              compact
+                              style={{ width: 44, height: 44 }}
+                            />
                           )}
                         </button>
                       </td>
@@ -998,13 +1006,18 @@ export default function Products() {
                 {editing.image_url ? (
                   <img
                     src={editing.image_url}
-                    alt=""
+                    alt={editing.name}
+                    referrerPolicy="no-referrer"
                     style={{ width: 64, height: 64, objectFit: 'cover' }}
                   />
                 ) : (
-                  <span aria-hidden="true" className="muted">
-                    📷
-                  </span>
+                  <HomemadeProductVisual
+                    name={editing.name}
+                    categoryName={catMap[editing.category_id]}
+                    tags={editing.tags}
+                    compact
+                    style={{ width: 64, height: 64 }}
+                  />
                 )}
               </div>
               <div>

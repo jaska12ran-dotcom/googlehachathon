@@ -1,7 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Reveal from '../components/Reveal';
+import Modal from '../components/Modal';
+import HomemadeProductVisual, {
+  attachCardLightEffect,
+  resetCardLightEffect,
+} from '../components/HomemadeProductVisual';
+import { loadCart, saveCart } from './Storefront';
 import {
   MarketMateLogo,
   WhatsAppLogo,
@@ -17,6 +23,7 @@ import {
 import './landing.css';
 
 const DEMO_STORE_ID = '11111111-1111-1111-1111-111111111111';
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
 const HERO_PRODUCTS = [
   {
@@ -24,9 +31,10 @@ const HERO_PRODUCTS = [
     name: 'Avakaya Mango Pickle',
     sold: '42 jars sold',
     revenue: '₹12,558',
+    image: '/src/assets/images/product_avakaya_pickle_1796721497721.jpg',
     bars: [38, 52, 45, 68, 61, 84, 92],
     whatsapp:
-      'Fresh batch of Andhra Avakaya Mango Pickle (500g) just packed! Sun-cured, cold-pressed gingelly oil. Order direct on our store link — ₹299.',
+      'Fresh batch of Andhra Avakaya Mango Pickle (400g) just packed! Sun-cured, cold-pressed gingelly oil. Order direct on our store link — ₹299.',
     instagram:
       'Homemade Andhra Avakaya, bottled fresh in small batches. Zero preservatives, pure heirloom spices. Tap link in bio to order.',
     bundle: 'Bundle Avakaya + Sambar Powder at ₹449 — customers buy both together.',
@@ -36,6 +44,7 @@ const HERO_PRODUCTS = [
     name: 'Boondi Ladoo Box',
     sold: '31 boxes sold',
     revenue: '₹12,369',
+    image: '/src/assets/images/product_boondi_ladoo_1796721500755.jpg',
     bars: [28, 42, 58, 50, 74, 80, 88],
     whatsapp:
       'Festive Boondi Ladoo made in pure cow ghee — 500g gift box ready for dispatch today! Reply YES to reserve yours.',
@@ -48,6 +57,7 @@ const HERO_PRODUCTS = [
     name: 'Sambar Powder 250g',
     sold: '27 packs sold',
     revenue: '₹5,373',
+    image: '/src/assets/images/product_sambar_powder_1796721498560.jpg',
     bars: [34, 40, 48, 55, 66, 72, 79],
     whatsapp:
       'Roasted aroma you can smell across the kitchen — our stone-ground Sambar Powder is restocked. Grab 2 packs for ₹369.',
@@ -56,6 +66,95 @@ const HERO_PRODUCTS = [
     bundle: 'Add Sambar Powder + Gunpowder Podi combo for ₹349 with free local delivery.',
   },
 ];
+
+const SHOWCASE_PRODUCTS = [
+  {
+    id: '33333333-3333-3333-3333-333333333301',
+    name: 'Avakaya Mango Pickle',
+    category: 'Pickles',
+    weight: '400 g',
+    price: 299,
+    unitCost: 207,
+    craftNote: '7-day sun-cured · Cold-pressed sesame oil',
+    short_description: 'Raw mango pickle with stone-ground mustard and Guntur red chilli.',
+    ingredients: 'Raw mango, mustard powder, red chilli powder, sesame oil, salt, fenugreek',
+    shelfLife: 'Store in a cool dry place. Use a dry spoon. Best within 6 months.',
+    image_url: '/src/assets/images/product_avakaya_pickle_1796721497721.jpg',
+    tags: ['veg', 'pickle', 'andhra'],
+  },
+  {
+    id: '33333333-3333-3333-3333-333333333302',
+    name: 'Gongura Pickle',
+    category: 'Pickles',
+    weight: '350 g',
+    price: 279,
+    unitCost: 192,
+    craftNote: 'Hand-picked sorrel leaves · Slow-simmered',
+    short_description: 'Tangy Andhra sorrel leaf pickle tempered with whole garlic and sesame oil.',
+    ingredients: 'Gongura leaves, sesame oil, mustard, red chilli, garlic, salt',
+    shelfLife: 'Refrigerate after opening. Best within 3 months.',
+    image_url: '/src/assets/images/product_gongura_pickle_1796721498244.jpg',
+    tags: ['veg', 'pickle', 'andhra'],
+  },
+  {
+    id: '33333333-3333-3333-3333-333333333303',
+    name: 'Homemade Sambar Powder',
+    category: 'Spice Powders',
+    weight: '250 g',
+    price: 199,
+    unitCost: 135,
+    craftNote: 'Dry-roasted weekly · Stone-ground',
+    short_description: 'Aromatic coriander, pepper, lentil and curry leaf blend ground in small batches.',
+    ingredients: 'Coriander seeds, dried chillies, black pepper, cumin, fenugreek, tur dal, chana dal, curry leaves',
+    shelfLife: 'Keep in an airtight jar away from sunlight. Best within 4 months.',
+    image_url: '/src/assets/images/product_sambar_powder_1796721498560.jpg',
+    tags: ['veg', 'spice', 'powder'],
+  },
+  {
+    id: '33333333-3333-3333-3333-333333333304',
+    name: 'Gunpowder Podi (Milagai Podi)',
+    category: 'Spice Powders',
+    weight: '200 g',
+    price: 179,
+    unitCost: 123,
+    craftNote: 'Coarse lentil roast · Zero fillers',
+    short_description: 'Crunchy roasted urad dal, sesame and chilli podi for hot idli, dosa and steamed rice.',
+    ingredients: 'Urad dal, chana dal, dried red chillies, sesame oil, asafoetida, salt',
+    shelfLife: 'Pair with gingelly oil or warm ghee. Best within 4 months.',
+    image_url: '/src/assets/images/product_gunpowder_podi_1796721498632.jpg',
+    tags: ['veg', 'spice', 'podi'],
+  },
+  {
+    id: '33333333-3333-3333-3333-333333333305',
+    name: 'Murukku (Chakli)',
+    category: 'Snacks',
+    weight: '250 g',
+    price: 149,
+    unitCost: 108,
+    craftNote: 'Hand-pressed spirals · Fresh rice batter',
+    short_description: 'Crisp sesame and cumin rice-lentil spirals packed in moisture-sealed kraft pouches.',
+    ingredients: 'Rice flour, urad dal flour, sesame seeds, butter, chilli powder, asafoetida, salt',
+    shelfLife: 'Store in an airtight tin. Stays crunchy for 15 days.',
+    image_url: '/src/assets/images/product_murukku_chakli_1796721499225.jpg',
+    tags: ['veg', 'snack', 'crunchy'],
+  },
+  {
+    id: '33333333-3333-3333-3333-333333333306',
+    name: 'Boondi Ladoo',
+    category: 'Sweets',
+    weight: '500 g (12 pcs)',
+    price: 399,
+    unitCost: 290,
+    craftNote: 'Pure cow ghee · Saffron & pistachios',
+    short_description: 'Festive gram-flour pearls steeped in cardamom syrup and hand-rolled into gift boxes.',
+    ingredients: 'Gram flour, sugar, pure ghee, cardamom, saffron, pistachios',
+    shelfLife: 'Best enjoyed fresh within 10 days.',
+    image_url: '/src/assets/images/product_boondi_ladoo_1796721500755.jpg',
+    tags: ['veg', 'sweet', 'festive'],
+  },
+];
+
+const SHOWCASE_CATS = ['All', 'Pickles', 'Spice Powders', 'Snacks', 'Sweets'];
 
 const CHANNELS = [
   {
@@ -287,10 +386,46 @@ export default function LandingPage() {
   const [heroChannel, setHeroChannel] = useState('analytics');
   const [activeChannelId, setActiveChannelId] = useState(CHANNELS[0].id);
   const [activeModuleIdx, setActiveModuleIdx] = useState(0);
+  const [showcaseCat, setShowcaseCat] = useState('All');
+  const [showcaseSort, setShowcaseSort] = useState('popular');
+  const [inspectItem, setInspectItem] = useState(null);
+  const [bagCount, setBagCount] = useState(() => loadCart().reduce((s, i) => s + i.quantity, 0));
+  const [addedProductId, setAddedProductId] = useState(null);
 
   const selectedProd = HERO_PRODUCTS[selectedProdIdx];
   const activeChannel = CHANNELS.find((c) => c.id === activeChannelId) || CHANNELS[0];
   const activeModule = MODULES[activeModuleIdx] || MODULES[0];
+
+  const visibleShowcase = useMemo(() => {
+    const list = SHOWCASE_PRODUCTS.filter((p) => showcaseCat === 'All' || p.category === showcaseCat);
+    if (showcaseSort === 'low') return [...list].sort((a, b) => a.price - b.price);
+    if (showcaseSort === 'high') return [...list].sort((a, b) => b.price - a.price);
+    return list;
+  }, [showcaseCat, showcaseSort]);
+
+  const addShowcaseToBag = (item) => {
+    const prev = loadCart();
+    const found = prev.find((i) => i.id === item.id);
+    const next = found
+      ? prev.map((i) => (i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i))
+      : [
+          ...prev,
+          {
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            quantity: 1,
+            image_url: item.image_url,
+            category_name: item.category,
+          },
+        ];
+    saveCart(next);
+    setBagCount(next.reduce((s, i) => s + i.quantity, 0));
+    setAddedProductId(item.id);
+    window.setTimeout(() => {
+      setAddedProductId((cur) => (cur === item.id ? null : cur));
+    }, 1200);
+  };
 
   const handleHeroMove = (e) => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -318,9 +453,9 @@ export default function LandingPage() {
           <span>MarketMate AI</span>
         </Link>
         <nav className="landing__links" aria-label="Primary navigation">
+          <a href="#showcase">Products</a>
           <a href="#channels">Integrations</a>
           <a href="#features">Features</a>
-          <a href="#how">How it works</a>
           <a href="#modules">Modules</a>
         </nav>
         <div className="landing__actions">
@@ -423,10 +558,15 @@ export default function LandingPage() {
 
               <div className="mock__body">
                 <div className="mock__stat-row">
-                  <div className="mock__stat">
-                    <small>{selectedProd.name}</small>
-                    <strong>{selectedProd.revenue}</strong>
-                    <span className="mock__up">▲ 18%</span>
+                  <div className="flex-center gap-1" style={{ minWidth: 0 }}>
+                    <div className="mock__hero-thumb">
+                      <img src={selectedProd.image} alt={selectedProd.name} referrerPolicy="no-referrer" />
+                    </div>
+                    <div className="mock__stat">
+                      <small>{selectedProd.name}</small>
+                      <strong>{selectedProd.revenue}</strong>
+                      <span className="mock__up">▲ 18%</span>
+                    </div>
                   </div>
                   <Link to="/login" className="btn btn--secondary btn--sm">
                     Demo login ↗
@@ -469,7 +609,7 @@ export default function LandingPage() {
                       className={`mock__row${idx === selectedProdIdx ? ' is-selected' : ''}`}
                       onClick={() => setSelectedProdIdx(idx)}
                     >
-                      <span className={`mock__pill${idx === 1 ? ' mock__pill--b' : idx === 2 ? ' mock__pill--c' : ''}`} />
+                      <img src={p.image} alt="" className="mock__row-thumb" referrerPolicy="no-referrer" />
                       <span>{p.name}</span>
                       <b>{p.sold}</b>
                     </button>
@@ -505,6 +645,104 @@ export default function LandingPage() {
               <span>{s.l}</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="section" id="showcase">
+        <Reveal className="section__head">
+          <span className="section__eyebrow">Real homemade catalogue</span>
+          <h2>Small-batch pickles, stone-ground spices &amp; traditional sweets</h2>
+          <p>
+            Every item below is a live product from Sharma&apos;s Homemade Kitchen. Hover to inspect
+            craft details, view pure ingredients, or add straight to the storefront bag.
+          </p>
+        </Reveal>
+
+        <div className="showcase__bar">
+          <div className="showcase__tabs" role="tablist" aria-label="Filter homemade products">
+            {SHOWCASE_CATS.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={showcaseCat === cat}
+                className={`showcase__tab${showcaseCat === cat ? ' is-active' : ''}`}
+                onClick={() => setShowcaseCat(cat)}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="showcase__actions">
+            <select
+              className="select"
+              value={showcaseSort}
+              onChange={(e) => setShowcaseSort(e.target.value)}
+              aria-label="Sort showcase products"
+              style={{ width: 'auto', minWidth: 168 }}
+            >
+              <option value="popular">Sort: Popular</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
+
+            <Link to={`/store/${DEMO_STORE_ID}`} className="btn btn--secondary btn--sm">
+              {bagCount > 0 ? `Storefront bag (${bagCount}) →` : 'Open full storefront →'}
+            </Link>
+          </div>
+        </div>
+
+        <div className="showcase__grid">
+          {visibleShowcase.map((item) => {
+            const isAdded = addedProductId === item.id;
+            return (
+              <article
+                key={item.id}
+                className="showcase-card tilt-card"
+                onPointerMove={attachCardLightEffect}
+                onPointerLeave={resetCardLightEffect}
+              >
+                <button
+                  type="button"
+                  className="showcase-card__media"
+                  onClick={() => setInspectItem(item)}
+                  aria-label={`Inspect ${item.name}`}
+                >
+                  <HomemadeProductVisual
+                    src={item.image_url}
+                    name={item.name}
+                    categoryName={item.category}
+                    tags={item.tags}
+                  />
+                  <span className="showcase-card__inspect">Inspect craft</span>
+                </button>
+
+                <div className="showcase-card__body">
+                  <div className="showcase-card__meta">
+                    <span className="showcase-card__cat">{item.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.weight}</span>
+                  </div>
+                  <h3>{item.name}</h3>
+                  <p className="showcase-card__desc">{item.short_description}</p>
+                  <div className="showcase-card__foot">
+                    <div>
+                      <strong className="showcase-card__price">{inr(item.price)}</strong>
+                      <span className="showcase-card__craft">{item.craftNote}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`btn btn--sm ${isAdded ? 'btn--secondary' : 'btn--primary'}`}
+                      onClick={() => addShowcaseToBag(item)}
+                    >
+                      {isAdded ? 'Added ✓' : 'Add to bag'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -710,6 +948,68 @@ export default function LandingPage() {
           </span>
         </div>
       </footer>
+
+      <Modal
+        open={Boolean(inspectItem)}
+        title={inspectItem?.name || ''}
+        onClose={() => setInspectItem(null)}
+        footer={
+          inspectItem && (
+            <>
+              <button type="button" className="btn btn--ghost" onClick={() => setInspectItem(null)}>
+                Close
+              </button>
+              <Link to={`/store/${DEMO_STORE_ID}`} className="btn btn--secondary">
+                View in Storefront
+              </Link>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => {
+                  addShowcaseToBag(inspectItem);
+                  setInspectItem(null);
+                }}
+              >
+                Add to bag · {inr(inspectItem.price)}
+              </button>
+            </>
+          )
+        }
+      >
+        {inspectItem && (
+          <div className="showcase-modal">
+            <div className="showcase-modal__media">
+              <HomemadeProductVisual
+                src={inspectItem.image_url}
+                name={inspectItem.name}
+                categoryName={inspectItem.category}
+                tags={inspectItem.tags}
+              />
+            </div>
+            <div>
+              <div className="flex-between mb-1">
+                <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem' }}>
+                  {inr(inspectItem.price)}
+                </strong>
+                <span className="tiny muted">
+                  {inspectItem.category} · {inspectItem.weight}
+                </span>
+              </div>
+              <p className="small">{inspectItem.short_description}</p>
+              <div className="product-detail__block">
+                <strong className="small">Pure ingredients</strong>
+                <p className="small muted" style={{ margin: '0.2rem 0 0' }}>{inspectItem.ingredients}</p>
+              </div>
+              <div className="product-detail__block">
+                <strong className="small">Storage &amp; margin</strong>
+                <p className="small muted" style={{ margin: '0.2rem 0 0' }}>
+                  {inspectItem.shelfLife} Est. owner profit per pack: {inr(inspectItem.price - inspectItem.unitCost)}.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

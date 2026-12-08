@@ -36,6 +36,12 @@ async function startServer() {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
 
+  // Serve generated studio product imagery directly in both dev and production.
+  app.use(
+    '/src/assets/images',
+    express.static(path.resolve(__dirname, 'src', 'assets', 'images'), { maxAge: '7d' })
+  );
+
   app.use('/api', createApiRouter());
   app.use('/api', (_req, res) => {
     res.status(404).json({
